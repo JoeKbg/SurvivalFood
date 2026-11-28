@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <link rel="icon" href="../assets/icons/survival-food.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Survival Food">
+  <title>Administration | Survival Food</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+  <link rel="stylesheet" href="../assets/css/checkout.css">
+  <link rel="stylesheet" href="../assets/css/admin-messages.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="../assets/js/supabase-config.js" defer></script>
+  <script src="../assets/js/supabase-client.js" defer></script>
+  <script src="../assets/js/admin.js" defer></script>
+</head>
+<body class="admin-body">
+  <main class="admin-login-wrap" id="loginPanel">
+    <form class="card admin-login" id="loginForm">
+      <a class="admin-brand" href="../index.html">Survival Food</a>
+      <h1>Connexion administrateur</h1>
+      <p>Connectez-vous avec le compte administrateur autorisé.</p>
+      <label>Courriel<input class="input" type="email" name="email" autocomplete="username" required></label>
+      <label>Mot de passe<input class="input" type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Se connecter</button>
+      <p class="form-status" id="loginStatus" role="status" aria-live="polite"></p>
+      <p class="admin-setup-note" id="setupNotice" hidden></p>
+      <a href="../index.html">Retour au site</a>
+    </form>
+  </main>
+
+  <div class="admin-layout" id="adminPanel" hidden>
+    <aside class="admin-sidebar">
+      <a class="admin-brand" href="../index.html">Survival Food</a>
+      <nav aria-label="Administration">
+        <button class="admin-nav active" type="button" data-page="dashboard"><i class="fa-solid fa-chart-line"></i> Tableau de bord</button>
+        <button class="admin-nav" type="button" data-page="products"><i class="fa-solid fa-box"></i> Produits</button>
+        <button class="admin-nav" type="button" data-page="orders"><i class="fa-solid fa-receipt"></i> Commandes</button>
+        <button class="admin-nav" type="button" data-page="messages"><i class="fa-solid fa-envelope"></i> Messages</button>
+        <button class="admin-nav" type="button" data-page="clients"><i class="fa-solid fa-users"></i> Clients</button>
+      </nav>
+      <a class="admin-back-link" href="../index.html"><i class="fa-solid fa-arrow-left"></i> Retour au site</a>
+    </aside>
+
+    <section class="admin-main">
+      <header class="admin-toolbar">
+        <div><p class="admin-eyebrow">Espace sécurisé</p><h1 id="pageTitle">Tableau de bord</h1></div>
+        <div class="admin-account"><input class="input admin-search" id="adminSearch" type="search" placeholder="Rechercher…" aria-label="Rechercher dans cette section"><button class="btn outline" id="adminRefresh" type="button">Actualiser</button><span id="adminEmail"></span><button class="btn outline" id="logoutButton" type="button">Déconnexion</button></div>
+      </header>
+      <p class="form-status admin-notice" id="adminStatus" role="status" aria-live="polite"></p>
+
+      <section class="admin-page" id="page-dashboard">
+        <div class="admin-stats">
+          <article class="card"><span>Commandes</span><strong id="metricOrders">0</strong></article>
+          <article class="card"><span>Chiffre des commandes</span><strong id="metricRevenue">0 $</strong></article>
+          <article class="card"><span>Messages non lus</span><strong id="metricMessages">0</strong></article>
+          <article class="card"><span>Clients</span><strong id="metricClients">0</strong></article>
+        </div>
+        <article class="card admin-panel-card"><h2>Commandes récentes</h2><div class="table-wrap"><table><thead><tr><th>Référence</th><th>Client</th><th>Date</th><th>Total</th><th>État</th></tr></thead><tbody id="recentOrders"></tbody></table></div></article>
+      </section>
+
+      <section class="admin-page" id="page-products" hidden>
+        <article class="card admin-panel-card">
+          <div class="admin-section-heading"><div><h2>Catalogue</h2><p>Ajoutez des produits, gérez leur stock ou suspendez leur affichage.</p></div><button class="btn primary" id="newProductButton" type="button"><i class="fa-solid fa-plus"></i> Ajouter un article</button></div>
+          <form class="admin-product-form" id="productForm" hidden>
+            <h3 id="productFormTitle">Nouvel article</h3>
+            <input type="hidden" name="existingId">
+            <div class="form-grid">
+              <label>Nom<input class="input" name="name" required maxlength="160"></label>
+              <label>Catégorie<input class="input" name="category" required maxlength="100"></label>
+              <label>Prix ($)<input class="input" name="price" type="number" min="0" step="0.01" required></label>
+              <label>Stock<input class="input" name="stock" type="number" min="0" step="1" required></label>
+              <label class="admin-field-wide">Image (URL, facultative)<input class="input" name="image" type="url" maxlength="1000"></label>
+              <label class="admin-field-wide">Ou importer une image depuis cet appareil<input class="input" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <p class="admin-image-help admin-field-wide">JPG, PNG ou WebP, jusqu’à 10 Mo. L’image importée remplacera l’URL ci-dessus.</p>
+              <label class="admin-field-wide">Description<textarea class="input" name="description" rows="3" maxlength="2000"></textarea></label>
+              <label class="admin-checkbox"><input type="checkbox" name="active" checked> Visible dans la boutique</label>
+            </div>
+            <div class="admin-form-actions"><button class="btn primary" type="submit">Enregistrer</button><button class="btn outline" id="cancelProductButton" type="button">Annuler</button></div>
+            <p class="form-status" id="productStatus" role="status"></p>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>Article</th><th>Catégorie</th><th>Prix</th><th>Stock</th><th>État</th><th>Actions</th></tr></thead><tbody id="productsTable"></tbody></table></div>
+        </article>
+      </section>
+
+      <section class="admin-page" id="page-orders" hidden>
+        <article class="admin-orders-panel">
+          <header class="admin-orders-heading">
+            <div><h2>Commandes</h2><p>Suivez, traitez et gérez toutes les commandes clients en un seul endroit.</p></div>
+            <label class="admin-orders-search"><span class="sr-only">Rechercher une commande</span><input class="input" id="ordersSearch" type="search" placeholder="Chercher…" autocomplete="off"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></label>
+          </header>
+          <div class="admin-orders-filters" aria-label="Filtres des commandes">
+            <select class="input" id="orderPaymentFilter" aria-label="Filtrer par statut de paiement">
+              <option value="">Statut de paiement</option><option value="À payer">Impayée</option><option value="Payée">Payée</option><option value="Remboursée">Remboursée</option>
+            </select>
+            <select class="input" id="orderTagFilter" aria-label="Filtrer par balise"><option value="">Sélectionnez les balises</option></select>
+            <select class="input" id="orderDateFilter" aria-label="Filtrer par date">
+              <option value="all">Dates — toutes</option><option value="today">Aujourd’hui</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option>
+            </select>
+            <select class="input" id="orderTypeFilter" aria-label="Filtrer les commandes">
+              <option value="all">Commandes — toutes</option><option value="with-items">Avec articles</option><option value="without-items">Sans détail d’article</option>
+            </select>
+            <select class="input" id="orderClientFilter" aria-label="Filtrer par client"><option value="">Tous les clients</option></select>
+            <select class="input" id="orderStatusFilter" aria-label="Filtrer par statut de commande">
+              <option value="">Statut des commandes</option><option value="En attente">Nouvelle</option><option value="En préparation">En préparation</option><option value="Expédiée">Expédiée</option><option value="Livrée">Livrée</option><option value="Annulée">Annulée</option>
+            </select>
+            <button class="btn admin-export-button" id="exportOrders" type="button"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Exporter</button>
+          </div>
+          <div class="admin-orders-table-wrap">
+            <table class="admin-orders-table">
+              <thead><tr>
+                <th class="admin-order-check-cell"><input id="selectVisibleOrders" type="checkbox" aria-label="Sélectionner les commandes de cette page"></th>
+                <th>#</th><th>Client</th><th>Date</th><th>Tarif</th><th>Paiement</th><th>Statut des commandes</th><th>Articles</th><th>Gérer</th>
+              </tr></thead>
+              <tbody id="ordersTable"></tbody>
+            </table>
+          </div>
+          <footer class="admin-orders-pagination">
+            <span id="orderPaginationInfo" aria-live="polite">Page 1 sur 1</span>
+            <div class="admin-orders-pagination-controls">
+              <span><span id="selectedOrdersCount">0</span> sélectionnée(s)</span>
+              <label for="orderPageSize">Taille de la page</label>
+              <select class="input" id="orderPageSize" aria-label="Taille de la page"><option>20</option><option>10</option><option>50</option><option>100</option></select>
+              <button type="button" data-order-page="first">Première</button>
+              <button type="button" data-order-page="previous">Préc.</button>
+              <span class="admin-orders-current-page" id="orderCurrentPage">1</span>
+              <button type="button" data-order-page="next">Suivant</button>
+              <button type="button" data-order-page="last">Dernière</button>
+            </div>
+          </footer>
+        </article>
+      </section>
+
+      <section class="admin-page" id="page-messages" hidden>
+        <article class="admin-messages-panel">
+          <header class="admin-messages-heading">
+            <div><h2>Messages</h2><p>Lisez, répondez et gérez les conversations avec vos clients en un seul endroit.</p></div>
+            <div class="admin-messages-heading-actions">
+              <label class="admin-orders-search"><span class="sr-only">Rechercher un message</span><input class="input" id="messagesSearch" type="search" placeholder="Chercher…" autocomplete="off"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></label>
+              <button class="btn primary admin-new-message-button" id="newAdminMessage" type="button">Envoyer un nouveau message</button>
+            </div>
+          </header>
+          <form class="admin-message-routing" id="adminMessageSettingsForm">
+            <div>
+              <h3>Réception des nouveaux messages</h3>
+              <p>Les messages du formulaire Contact restent dans cette boîte et sont aussi transmis aux coordonnées configurées.</p>
+            </div>
+            <div class="admin-message-routing-fields">
+              <label>Adresse e-mail de réception<input class="input" name="recipient_email" type="email" maxlength="254" required placeholder="equipe@exemple.com"></label>
+              <label>WhatsApp de réception de l’équipe (facultatif)<input class="input" name="whatsapp_recipient" type="tel" maxlength="16" placeholder="+243..."></label>
+            </div>
+            <small>Numéro au format international. Il doit pouvoir recevoir des messages WhatsApp; ce n’est pas le numéro d’envoi Meta.</small>
+            <div><button class="btn outline" type="submit">Enregistrer les coordonnées</button><p class="form-status" id="adminMessageSettingsStatus" role="status" aria-live="polite"></p></div>
+          </form>
+          <div class="admin-messages-filters" aria-label="Filtres des messages">
+            <select class="input" id="messageStatusFilter" aria-label="Filtrer par état">
+              <option value="all">Tous les états</option><option value="unread">Nouveaux</option><option value="read">Lus</option><option value="sent">Envoyés</option>
+            </select>
+            <select class="input" id="messageDateFilter" aria-label="Filtrer par date">
+              <option value="all">Toutes les dates</option><option value="today">Aujourd’hui</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option>
+            </select>
+            <button class="btn admin-export-button" id="exportMessages" type="button"><i class="fa-solid fa-file-arrow-down" aria-hidden="true"></i> Exporter</button>
+          </div>
+          <div class="admin-messages-table-wrap">
+            <table class="admin-messages-table">
+              <thead><tr><th><input id="selectVisibleMessages" type="checkbox" aria-label="Sélectionner les messages de cette page"></th><th>E-mail</th><th>Sujet</th><th>Filtre</th><th>Date</th><th>État</th><th>Personnel</th><th>Outil</th><th>#</th><th>Gérer</th></tr></thead>
+              <tbody id="messagesTable"></tbody>
+            </table>
+          </div>
+          <footer class="admin-messages-pagination">
+            <span id="messagePaginationInfo" aria-live="polite">Page 1 sur 1</span>
+            <div class="admin-messages-pagination-controls">
+              <span><span id="selectedMessagesCount">0</span> sélectionné(s)</span>
+              <label for="messagePageSize">Taille de la page</label>
+              <select class="input" id="messagePageSize" aria-label="Taille de la page"><option>20</option><option>10</option><option>50</option><option>100</option></select>
+              <button type="button" data-message-page="first">Première</button><button type="button" data-message-page="previous">Préc.</button>
+              <span class="admin-messages-current-page" id="messageCurrentPage">1</span>
+              <button type="button" data-message-page="next">Suivant</button><button type="button" data-message-page="last">Dernière</button>
+            </div>
+          </footer>
+        </article>
+      </section>
+
+      <section class="admin-page" id="page-clients" hidden>
+        <article class="card admin-panel-card"><h2>Clients</h2><p>Comptes créés avec Google ou Apple et commandes associées.</p><div class="table-wrap"><table><thead><tr><th>Client</th><th>Courriel</th><th>Téléphone</th><th>Commandes</th><th>Dernière commande</th><th>Compte créé</th></tr></thead><tbody id="clientsTable"></tbody></table></div></article>
+      </section>
+    </section>
+    <dialog class="admin-order-info-dialog" id="orderInfoDialog" aria-labelledby="orderInfoDialogTitle">
+      <div class="admin-order-info-panel">
+        <header class="admin-order-dialog-header">
+          <div><p class="admin-eyebrow">Informations de la commande</p><h2 id="orderInfoDialogTitle"></h2></div>
+          <button class="admin-dialog-close" id="closeOrderInfoDialog" type="button" aria-label="Fermer">×</button>
+        </header>
+        <div id="orderInfoContent"></div>
+        <section class="admin-activity"><h3>Activité</h3><div id="orderActivity"></div></section>
+      </div>
+    </dialog>
+
+    <dialog class="admin-order-conversation-dialog" id="orderConversationDialog" aria-labelledby="orderConversationDialogTitle">
+      <div class="admin-order-conversation-panel">
+        <header class="admin-order-dialog-header">
+          <div><p class="admin-eyebrow">Conversation de la commande</p><h2 id="orderConversationDialogTitle"></h2></div>
+          <button class="admin-dialog-close" id="closeOrderConversationDialog" type="button" aria-label="Fermer">×</button>
+        </header>
+        <div class="admin-order-contact"><div><strong id="orderConversationCustomer"></strong><small id="orderConversationEmail"></small></div><a class="btn outline" id="orderWhatsApp" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Continuer sur WhatsApp</a></div>
+        <div class="admin-conversation" id="adminConversation" aria-live="polite"></div>
+        <form id="adminReplyForm" class="admin-reply-form">
+          <label for="adminReplyBody">Nouveau message</label>
+          <textarea class="input" id="adminReplyBody" name="body" rows="4" maxlength="5000" required placeholder="Écrivez votre réponse au client…"></textarea>
+          <button class="btn primary" type="submit">Envoyer</button>
+          <p class="form-status" id="adminReplyStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </dialog>
+
+    <dialog class="admin-message-dialog" id="adminMessageDialog" aria-labelledby="adminMessageDialogTitle">
+      <div class="admin-message-panel">
+        <header class="admin-order-dialog-header">
+          <div><p class="admin-eyebrow">Messagerie client</p><h2 id="adminMessageDialogTitle"></h2></div>
+          <button class="admin-dialog-close" id="closeAdminMessageDialog" type="button" aria-label="Fermer">×</button>
+        </header>
+        <div id="adminMessageThread" class="admin-message-thread" aria-live="polite"></div>
+        <form id="adminMessageForm" class="admin-message-form">
+          <div id="adminMessageRecipient" class="admin-message-recipient" hidden>
+            <label>Nom du client<input class="input" id="adminMessageName" name="recipientName" maxlength="120"></label>
+            <label>Courriel du client<input class="input" id="adminMessageEmail" name="recipientEmail" type="email" maxlength="254"></label>
+            <label>Sujet<input class="input" id="adminMessageSubject" name="subject" maxlength="160"></label>
+          </div>
+          <label for="adminMessageBody" id="adminMessageBodyLabel">Réponse au message</label>
+          <div class="admin-message-editor">
+            <div class="admin-message-toolbar" aria-label="Mise en forme">
+              <button type="button" data-message-format="bold" aria-label="Gras"><strong>B</strong></button>
+              <button type="button" data-message-format="italic" aria-label="Italique"><em>I</em></button>
+              <button type="button" data-message-format="underline" aria-label="Souligné"><u>U</u></button>
+              <button type="button" data-message-format="list" aria-label="Liste à puces">• Liste</button>
+            </div>
+            <textarea class="input" id="adminMessageBody" name="body" rows="5" maxlength="1000" required placeholder="Écrivez votre réponse…"></textarea>
+            <small><span id="adminMessageCharacterCount">0</span>/1000 caractères</small>
+          </div>
+          <label class="admin-message-attachments">Ajouter des fichiers<input id="adminMessageAttachments" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt"></label>
+          <small class="admin-message-attachment-note">5 fichiers maximum, 4 Mo au total; envoyés par e-mail uniquement.</small>
+          <button class="btn primary" id="sendAdminMessage" type="submit">Envoyer le message</button>
+          <p class="form-status" id="adminMessageStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </dialog>
+  </div>
+</body>
+</html>

@@ -1,0 +1,565 @@
+.account-whatsapp-consent,
+.contact-whatsapp-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 14px;
+  color: #64737b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.account-whatsapp-consent input,
+.contact-whatsapp-consent input {
+  margin-top: 2px;
+}
+
+.admin-messages-panel {
+  min-width: 0;
+}
+
+.admin-messages-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+.admin-messages-heading h2 {
+  margin: 0 0 7px;
+  color: #142a47;
+  font: 700 24px Inter, Arial, sans-serif;
+}
+
+.admin-messages-heading p {
+  margin: 0;
+  color: #586675;
+  font-size: 13px;
+}
+
+.admin-messages-heading-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.admin-new-message-button {
+  min-height: 40px;
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.admin-message-routing {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.8fr) minmax(300px, 1.5fr) auto;
+  align-items: end;
+  gap: 12px 18px;
+  margin-bottom: 16px;
+  padding: 16px;
+  border: 1px solid #d6dce2;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.admin-message-routing h3 {
+  margin: 0 0 5px;
+  color: #142a47;
+  font-size: 14px;
+}
+
+.admin-message-routing p,
+.admin-message-routing small {
+  margin: 0;
+  color: #64737b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-message-routing-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.admin-message-routing-fields label {
+  display: grid;
+  gap: 5px;
+  color: #34445a;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-message-routing-fields .input {
+  min-width: 0;
+  min-height: 36px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+
+.admin-message-routing > small {
+  grid-column: 2;
+}
+
+.admin-message-routing .form-status {
+  margin-top: 5px;
+}
+
+.admin-messages-filters {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 13px;
+  padding: 10px;
+  border: 1px solid #d6dce2;
+  border-radius: 5px;
+  background: #fff;
+}
+
+.admin-messages-filters select {
+  min-height: 36px;
+  min-width: 120px;
+  padding: 6px 9px;
+  border: 1px solid #9fc9fa;
+  border-radius: 2px;
+  background: #fff;
+  color: #34445a;
+  font: 12px Inter, Arial, sans-serif;
+}
+
+.admin-messages-filters .admin-export-button {
+  min-height: 36px;
+  margin-left: auto;
+}
+
+.admin-messages-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  background: #fff;
+}
+
+.admin-messages-table {
+  min-width: 1120px;
+  font-size: 12px;
+}
+
+.admin-messages-table th {
+  padding: 13px 10px;
+  border-color: #7e8992;
+  background: #6f7880;
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.admin-messages-table td {
+  padding: 10px;
+  border-right: 1px solid #e6e9ed;
+  color: #263a4d;
+  vertical-align: middle;
+}
+
+.admin-messages-table th:first-child,
+.admin-messages-table td:first-child {
+  width: 42px;
+  text-align: center;
+}
+
+.admin-messages-table input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #087cda;
+  cursor: pointer;
+}
+
+.admin-message-email {
+  max-width: 190px;
+  overflow-wrap: anywhere;
+}
+
+.admin-message-subject {
+  max-width: 250px;
+  overflow-wrap: anywhere;
+}
+
+.admin-message-subject small {
+  display: block;
+  margin-top: 3px;
+  color: #74828e;
+}
+
+.admin-message-filter-icon {
+  color: #1688eb;
+}
+
+.admin-message-manage {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.admin-messages-empty {
+  padding: 24px !important;
+  color: #687889 !important;
+  text-align: center;
+}
+
+.admin-message-compose-note,
+.admin-message-empty-thread {
+  margin: 0;
+  padding: 12px;
+  border-radius: 7px;
+  background: #eaf4fc;
+  color: #526170;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.admin-message-info,
+.admin-message-delete {
+  min-height: 29px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 3px;
+  color: #fff;
+  font: 700 10px Inter, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.admin-message-info {
+  background: #8b969e;
+}
+
+.admin-message-info:hover {
+  background: #69747c;
+}
+
+.admin-message-delete {
+  background: #ed6049;
+}
+
+.admin-message-delete:hover {
+  background: #cf4935;
+}
+
+.admin-messages-pagination {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 7px 10px;
+  background: #e7e7e7;
+  color: #526170;
+  font-size: 11px;
+}
+
+.admin-messages-pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.admin-messages-pagination-controls > span:first-child {
+  margin-right: 8px;
+  white-space: nowrap;
+}
+
+.admin-messages-pagination-controls label {
+  margin-left: 5px;
+  white-space: nowrap;
+}
+
+.admin-messages-pagination-controls select {
+  width: 58px;
+  min-height: 30px;
+  padding: 4px;
+  border: 1px solid #9fc9fa;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.admin-messages-pagination-controls button {
+  min-height: 29px;
+  padding: 0 7px;
+  border: 1px solid #9fc9fa;
+  border-radius: 3px;
+  background: #1688eb;
+  color: #fff;
+  font: 600 10px Inter, Arial, sans-serif;
+  cursor: pointer;
+}
+
+.admin-messages-pagination-controls button:disabled {
+  border-color: #d2d7dc;
+  background: #d2d7dc;
+  cursor: default;
+}
+
+.admin-messages-current-page {
+  display: grid;
+  min-width: 25px;
+  height: 29px;
+  place-items: center;
+  border: 1px solid #1688eb;
+  border-radius: 3px;
+  background: #fff;
+  color: #0874d1;
+}
+
+.admin-message-dialog {
+  position: fixed;
+  inset: 0 0 0 auto;
+  width: min(430px, 100%);
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #f0f2f5;
+  color: #203143;
+  box-shadow: 0 16px 55px rgba(13, 25, 42, .3);
+}
+
+.admin-message-dialog::backdrop {
+  background: rgba(13, 25, 42, .56);
+}
+
+.admin-message-panel {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  overflow: auto;
+  padding: 14px;
+}
+
+.admin-message-panel > .admin-order-dialog-header {
+  margin: -14px -14px 14px;
+  padding: 13px 16px;
+  background: #1688eb;
+  color: #fff;
+}
+
+.admin-message-panel > .admin-order-dialog-header .admin-eyebrow {
+  color: #e0efff;
+}
+
+.admin-message-panel > .admin-order-dialog-header h2 {
+  color: #fff;
+  font-size: 15px;
+}
+
+.admin-message-panel > .admin-order-dialog-header .admin-dialog-close {
+  width: 28px;
+  height: 28px;
+  background: transparent;
+  color: #fff;
+  font-size: 22px;
+}
+
+.admin-message-thread {
+  display: grid;
+  gap: 12px;
+  flex: 1 0 auto;
+}
+
+.admin-message-meta,
+.admin-message-original,
+.admin-message-reply {
+  padding: 13px;
+  border: 1px solid #e0e5eb;
+  border-radius: 7px;
+  background: #fff;
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.admin-message-meta p,
+.admin-message-original p,
+.admin-message-reply p {
+  margin: 4px 0;
+}
+
+.admin-message-meta span,
+.admin-message-reply time {
+  color: #73808b;
+}
+
+.admin-message-original {
+  border-color: #1688eb;
+  background: #1688eb;
+  color: #fff;
+}
+
+.admin-message-reply {
+  border-color: #d9e7f2;
+  background: #eaf4fc;
+}
+
+.admin-message-reply header {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 7px;
+}
+
+.admin-message-reply time {
+  white-space: nowrap;
+}
+
+.admin-message-delivery {
+  margin-top: 8px !important;
+  color: #526170;
+  font-size: 10px;
+}
+
+.admin-message-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 14px;
+  padding: 12px;
+  border: 1px solid #e0e5eb;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.admin-message-form > label {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-message-recipient {
+  display: grid;
+  gap: 8px;
+}
+
+.admin-message-recipient label {
+  display: grid;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-message-recipient .input {
+  min-height: 36px;
+  font-size: 12px;
+}
+
+.admin-message-editor {
+  border: 1px solid #d4dbe2;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.admin-message-toolbar {
+  display: flex;
+  gap: 3px;
+  padding: 5px 7px;
+  border-bottom: 1px solid #e3e7ec;
+  background: #fbfcfd;
+}
+
+.admin-message-toolbar button {
+  min-width: 28px;
+  min-height: 27px;
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #34445a;
+  cursor: pointer;
+}
+
+.admin-message-toolbar button:hover {
+  background: #e8eff6;
+}
+
+.admin-message-editor textarea {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  resize: vertical;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font-size: 12px;
+}
+
+.admin-message-editor small {
+  display: block;
+  padding: 0 9px 7px;
+  color: #77838d;
+  font-size: 10px;
+  text-align: right;
+}
+
+.admin-message-attachments {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #0874d1;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.admin-message-attachments input {
+  max-width: 210px;
+  font-size: 10px;
+}
+
+.admin-message-attachment-note {
+  color: #73808b;
+  font-size: 10px;
+}
+
+.admin-message-form > .btn {
+  justify-self: start;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.admin-message-form .form-status {
+  margin: 0;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .admin-message-routing,
+  .admin-message-routing-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-message-routing > small {
+    grid-column: auto;
+  }
+
+  .admin-messages-heading,
+  .admin-messages-heading-actions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-messages-heading-actions,
+  .admin-messages-heading-actions .admin-orders-search {
+    width: 100%;
+  }
+
+  .admin-messages-pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .admin-messages-pagination-controls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}

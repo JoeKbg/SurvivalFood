@@ -1,0 +1,284 @@
+const CART_KEY = 'survivalFoodCart';
+
+function getCart() {
+  try {
+    const cart = JSON.parse(localStorage.getItem(CART_KEY));
+    return Array.isArray(cart) ? cart : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCart(cart) {
+  localStorage.setItem(CART_KEY, JSON.stringify(cart));
+  updateCartCount();
+  window.dispatchEvent(new CustomEvent('cart:updated', { detail: cart }));
+}
+
+async function addToCart(id) {
+  try {
+    const products = await window.loadProducts();
+    const product = products.find(item => item.id === id);
+    if (!product) {
+      showToast('Ce produit n’est plus disponible.');
+      return;
+    }
+
+    const cart = getCart();
+    const line = cart.find(item => item.id === id);
+    if (window.supabaseClient && (!product.active || product.stock < (line?.quantity || 0) + 1)) {
+      showToast(product.stock > 0 ? `Stock disponible : ${product.stock}.` : 'Ce produit est épuisé.');
+      return;
+    }
+    if (line) line.quantity += 1;
+    else cart.push({ id, quantity: 1 });
+
+    saveCart(cart);
+    showToast(`${product.name} ajouté au panier`);
+  } catch (error) {
+    showToast(error.message || 'Impossible de vérifier le stock.');
+  }
+}
+
+function updateCartCount() {
+  const count = getCart().reduce((total, item) => total + (item.quantity || 0), 0);
+  document.querySelectorAll('[data-cart-count]').forEach(element => {
+    element.textContent = count;
+  });
+}
+
+function money(amount) {
+  return new Intl.NumberFormat('fr-CA', {
+    style: 'currency',
+    currency: 'CAD'
+  }).format(amount);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+function showToast(message) {
+  let toast = document.querySelector('[data-toast]');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.dataset.toast = '';
+    toast.setAttribute('role', 'status');
+    toast.setAttribute('aria-live', 'polite');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('visible');
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => toast.classList.remove('visible'), 2200);
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  updateCartCount();
+
+  const pageName = location.pathname.split('/').pop() || 'index.html';
+  const primaryNav = document.querySelector('.nav-links');
+  primaryNav?.querySelector('a[href="compte.html"]')?.remove();
+
+  const nav = document.querySelector('.nav');
+  let accountButton = nav?.querySelector('.account-button');
+  if (nav && !accountButton) {
+    accountButton = document.createElement('a');
+    accountButton.className = 'account-button';
+    accountButton.href = 'compte.html';
+    accountButton.setAttribute('aria-label', 'Se connecter ou créer un compte');
+
+    const accountIcon = document.createElement('i');
+    accountIcon.className = 'fa-solid fa-user';
+    accountIcon.setAttribute('aria-hidden', 'true');
+    const accountAvatar = document.createElement('img');
+    accountAvatar.alt = '';
+    accountAvatar.hidden = true;
+    accountAvatar.referrerPolicy = 'no-referrer';
+    accountAvatar.addEventListener('error', () => {
+      accountAvatar.hidden = true;
+      accountIcon.hidden = false;
+    });
+    accountButton.append(accountIcon, accountAvatar);
+    nav.insertBefore(accountButton, nav.querySelector('.cart-button'));
+  }
+
+  let accountUser = null;
+  function renderAccountButton(user, profileAvatar = '') {
+    if (!accountButton) return;
+    accountUser = user;
+    const metadata = user?.user_metadata || {};
+    const avatarUrl = profileAvatar || metadata.avatar_url || metadata.picture || '';
+    let safeAvatarUrl = '';
+    try {
+      const parsedUrl = new URL(avatarUrl);
+      if (parsedUrl.protocol === 'https:') safeAvatarUrl = parsedUrl.href;
+    } catch {}
+
+    const name = metadata.full_name || metadata.name || user?.email;
+    accountButton.setAttribute('aria-label', name ? `Compte de ${name}` : 'Se connecter ou créer un compte');
+    accountButton.title = name ? `Compte de ${name}` : 'Mon compte';
+    const avatar = accountButton.querySelector('img');
+    const icon = accountButton.querySelector('i, svg');
+    if (!avatar || !icon) return;
+    avatar.hidden = !safeAvatarUrl;
+    icon.hidden = Boolean(safeAvatarUrl);
+    if (safeAvatarUrl) {
+      if (avatar.src !== safeAvatarUrl) avatar.src = safeAvatarUrl;
+    } else if (icon.tagName.toLowerCase() === 'i') {
+      avatar.removeAttribute('src');
+      icon.className = user?.app_metadata?.provider === 'apple'
+        ? 'fa-brands fa-apple'
+        : 'fa-solid fa-user';
+    } else {
+      avatar.removeAttribute('src');
+    }
+  }
+
+  renderAccountButton(null);
+  window.addEventListener('account:profile-loaded', event => {
+    if (event.detail?.userId === accountUser?.id) {
+      renderAccountButton(accountUser, event.detail.avatarUrl || '');
+    }
+  });
+  if (window.supabaseClient) {
+    window.supabaseClient.auth.onAuthStateChange((_event, session) => {
+      renderAccountButton(session?.user || null);
+    });
+    window.supabaseClient.auth.getSession().then(({ data, error }) => {
+      if (error) {
+        console.error('Impossible de charger la session du compte :', error);
+        return;
+      }
+      renderAccountButton(data.session?.user || null);
+    });
+  }
+
+  if (typeof window.loadProducts === 'function') {
+    window.loadProducts().then(products => {
+      document.querySelectorAll('[data-add]').forEach(button => {
+        const product = products.find(item => item.id === button.dataset.add);
+        if (window.supabaseClient && (!product || !product.active || product.stock <= 0)) {
+          button.disabled = true;
+          button.textContent = 'Épuisé — bientôt disponible';
+          button.setAttribute('aria-label', `${product?.name || 'Produit'} : épuisé`);
+        }
+      });
+    }).catch(error => showToast(error.message));
+  }
+
+  if (pageName === 'contact.html') {
+    const form = document.querySelector('.section form.card');
+    if (form) {
+      form.querySelector('button').type = 'submit';
+      const status = document.createElement('p');
+      status.className = 'form-status';
+      status.setAttribute('role', 'status');
+      form.append(status);
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const button = form.querySelector('button');
+        button.disabled = true;
+        status.textContent = '';
+        status.classList.remove('is-error');
+        try {
+          const client = window.requireSupabaseClient();
+          const message = Object.fromEntries(new FormData(form));
+          message.whatsapp_opt_in = form.querySelector('[name="whatsapp_opt_in"]').checked;
+          message.phone = String(message.phone || '').replace(/[\s()-]/g, '');
+          if (message.whatsapp_opt_in && !/^\+[1-9]\d{7,14}$/.test(message.phone)) {
+            throw new Error('Pour autoriser WhatsApp, saisissez un numéro international valide avec le code du pays.');
+          }
+          const { data, error } = await client.functions.invoke('submit-contact-message', { body: message });
+          if (error) {
+            if ([400, 429].includes(error.context?.status)) throw error;
+            const { error: saveError } = await client.from('messages').insert(message);
+            if (saveError) throw saveError;
+            form.reset();
+            status.textContent = 'Votre message est enregistré dans l’administration, mais les notifications e-mail/WhatsApp ne sont pas disponibles pour le moment.';
+            status.classList.add('is-error');
+            return;
+          }
+          if (!data?.messageId) throw new Error('Le service n’a pas confirmé l’enregistrement du message.');
+          form.reset();
+          const deliveryStatus = value => ({
+            sent: 'envoyée',
+            failed: 'échouée',
+            skipped: 'non configurée'
+          }[value] || 'inconnue');
+          status.textContent = [
+            'Votre message est enregistré.',
+            `Notification e-mail : ${deliveryStatus(data.emailStatus)}.`,
+            `WhatsApp : ${deliveryStatus(data.whatsappStatus)}.`,
+            data.emailError,
+            data.whatsappError,
+            data.notificationLogError
+          ].filter(Boolean).join(' ');
+          if (data.emailStatus !== 'sent' || data.whatsappStatus === 'failed' || data.notificationLogError) {
+            status.classList.add('is-error');
+          }
+        } catch (error) {
+          status.textContent = error.message || 'Impossible d’envoyer votre message.';
+          status.classList.add('is-error');
+        } finally {
+          button.disabled = false;
+        }
+      });
+    }
+  }
+
+  const currentPage = {
+    '': 'index.html',
+    'produit.html': 'produits.html'
+  }[pageName] || pageName;
+  document.querySelectorAll('.nav-links a').forEach(link => {
+    const isCurrent = link.getAttribute('href') === currentPage;
+    link.classList.toggle('active', isCurrent);
+    if (isCurrent) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+
+  const cartButton = document.querySelector('.cart-button');
+  if (cartButton) {
+    cartButton.href = 'panier.html';
+    cartButton.setAttribute('aria-label', 'Voir le panier');
+  }
+  if (accountButton && pageName === 'compte.html') {
+    accountButton.classList.add('active');
+    accountButton.setAttribute('aria-current', 'page');
+  }
+
+  const menuButton = document.querySelector('#menuButton');
+  const navLinks = document.querySelector('.nav-links');
+  if (menuButton && navLinks) {
+    menuButton.addEventListener('click', () => {
+      const open = navLinks.classList.toggle('open');
+      menuButton.setAttribute('aria-expanded', String(open));
+    });
+  }
+
+  const observer = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 })
+    : null;
+
+  document.querySelectorAll('.reveal').forEach(element => {
+    if (observer) observer.observe(element);
+    else element.classList.add('visible');
+  });
+
+});
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-add]');
+  if (button) addToCart(button.dataset.add);
+});

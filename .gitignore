@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+.DS_Store
+Thumbs.db
+.vs/
+node_modules/
+www/
+android/
+ios/

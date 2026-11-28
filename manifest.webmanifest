@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Survival Food",
+  "short_name": "Survival Food",
+  "description": "Commandez et suivez vos produits Survival Food.",
+  "lang": "fr-CA",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#f8f6f1",
+  "theme_color": "#173a36",
+  "icons": [
+    {
+      "src": "./assets/icons/survival-food.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

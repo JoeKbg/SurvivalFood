@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/survival-food.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Survival Food">
+  <title>Mon panier — Survival Food</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/checkout.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/supabase-client.js" defer></script>
+  <script src="assets/js/auth.js" defer></script>
+  <script src="assets/js/products.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+  <script src="assets/js/checkout.js" defer></script>
+</head>
+<body>
+  <header class="site-header"><nav class="shell nav" aria-label="Navigation principale"><a class="brand" href="index.html"><span class="brand-circle">SF</span><span><strong>Survival Food</strong><small>Surgelés prêts à cuire</small></span></a><div class="nav-links" id="navLinks"><a href="index.html">Accueil</a><a href="produits.html">Produits</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a></div><a class="cart-button" href="panier.html" aria-label="Voir le panier"><i class="fa-solid fa-cart-shopping"></i><b data-cart-count>0</b></a><button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button></nav></header>
+
+  <main>
+    <section class="section cart-checkout-section">
+      <div class="container">
+        <header class="section-title">
+          <p>Votre commande</p>
+          <h1>Mon panier</h1>
+        </header>
+
+        <div class="cart-checkout-layout">
+          <section class="cart-items-panel" aria-label="Articles dans votre panier">
+            <header class="cart-panel-heading">
+              <h2>Articles sélectionnés</h2>
+              <div class="cart-panel-actions">
+                <a href="produits.html">Continuer mes achats</a>
+                <a href="suivi.html">Suivre une commande</a>
+              </div>
+            </header>
+            <div id="cartLines" class="cart-lines" aria-live="polite"></div>
+            <p id="cartStatus" class="form-status" role="status" aria-live="polite"></p>
+          </section>
+
+          <aside class="card cart-checkout-panel" id="finaliser" aria-labelledby="checkoutHeading">
+            <h2 id="checkoutHeading">Finaliser la commande</h2>
+            <div id="orderAuthPanel" class="checkout-auth-panel" hidden>
+              <p>Connectez-vous pour enregistrer cette commande dans votre compte et la suivre.</p>
+              <div class="account-provider-buttons">
+                <button class="btn primary" type="button" data-auth-provider="google"><i class="fa-brands fa-google" aria-hidden="true"></i> Continuer avec Google</button>
+                <button class="btn apple-button" type="button" data-auth-provider="apple"><i class="fa-brands fa-apple" aria-hidden="true"></i> Continuer avec Apple</button>
+              </div>
+              <p id="checkoutAuthStatus" class="form-status" role="status" aria-live="polite"></p>
+            </div>
+
+            <form id="orderForm" class="checkout-form" hidden>
+              <div class="form-grid">
+                <label>Prénom<input class="input" name="firstName" autocomplete="given-name" maxlength="80" required></label>
+                <label>Nom<input class="input" name="lastName" autocomplete="family-name" maxlength="80" required></label>
+                <label class="checkout-field-wide">Courriel<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+                <label class="checkout-field-wide">Téléphone<input class="input" name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+                <label class="checkout-field-wide">Adresse de livraison<input class="input" name="address" autocomplete="street-address" maxlength="240" required></label>
+                <label>Ville<input class="input" name="city" autocomplete="address-level2" maxlength="120" required></label>
+                <label>Code postal<input class="input" name="postal" autocomplete="postal-code" maxlength="30"></label>
+                <input type="hidden" name="country" value="République démocratique du Congo">
+              </div>
+              <p class="checkout-note">Vous pouvez modifier ces coordonnées pour faire livrer la commande à une autre personne. Elles ne changent pas les informations de votre compte.</p>
+              <button id="submitOrder" class="btn primary checkout-submit" type="submit">Confirmer la commande</button>
+              <p id="orderStatus" class="form-status" role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="cart-checkout-total" aria-live="polite">
+              <div><span>Sous-total</span><strong id="cartSubtotal">0,00 $</strong></div>
+              <div class="cart-checkout-total-final"><span>Total</span><strong id="cartTotal">0,00 $</strong></div>
+            </div>
+            <p class="checkout-note checkout-payment-note">Le paiement sera organisé après la confirmation de votre commande.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-phone"></i><a href="tel:+24382000000">+243 820 000 000</a></li><li><i class="fa-solid fa-location-dot"></i><span>Kinshasa, République démocratique du Congo</span></li></ul></div>
+      <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
+      <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
+      <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande en quelques étapes.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>
+    </div>
+    <div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div>
+  </footer>
+
+  <dialog id="orderSuccessDialog" class="order-success-dialog" aria-labelledby="orderSuccessHeading">
+    <div class="order-success-panel">
+      <button class="order-success-close" id="closeOrderSuccess" type="button" aria-label="Fermer">×</button>
+      <span class="order-success-icon" aria-hidden="true"><i class="fa-solid fa-check"></i></span>
+      <p class="kicker">Commande confirmée</p>
+      <h2 id="orderSuccessHeading">Merci pour votre commande !</h2>
+      <p>Votre numéro de commande est <strong id="confirmedOrderNumber"></strong>.</p>
+      <div class="order-success-actions">
+        <a class="btn primary" href="produits.html">Faire une autre commande</a>
+        <a class="btn ghost-dark" id="trackConfirmedOrder" href="suivi.html">Suivre ma commande</a>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

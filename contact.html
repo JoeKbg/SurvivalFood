@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/survival-food.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Survival Food">
+  <title>Contact | Survival Food</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/admin-messages.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/supabase-client.js" defer></script>
+  <script src="assets/js/auth.js" defer></script>
+  <script src="assets/js/products.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body class="inner-page">
+  <header class="site-header"><nav class="shell nav" aria-label="Navigation principale">
+    <a class="brand" href="index.html"><span class="brand-circle">SF</span><span><strong>Survival Food</strong><small>Surgelés prêts à cuire</small></span></a>
+    <div class="nav-links" id="navLinks"><a href="index.html">Accueil</a><a href="produits.html">Produits</a><a href="a-propos.html">À propos</a><a class="active" href="contact.html">Contact</a></div>
+    <a class="cart-button" href="panier.html" aria-label="Voir le panier"><i class="fa-solid fa-cart-shopping"></i><b data-cart-count>0</b></a>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+  </nav></header>
+  <main><section class="section"><div class="container">
+    <h1>Contact</h1>
+    <p class="notice">Écrivez-nous; votre message sera transmis à notre équipe.</p>
+    <form class="card">
+      <label>Nom<input class="input" name="name" autocomplete="name" maxlength="120" required></label>
+      <label>Courriel<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label>Sujet<input class="input" name="subject" maxlength="160" required></label>
+      <label>Numéro WhatsApp (facultatif)<input class="input" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+243..."></label>
+      <label class="contact-whatsapp-consent"><input name="whatsapp_opt_in" type="checkbox"> J’accepte d’être contacté sur WhatsApp au sujet de ce message.</label>
+      <label>Message<textarea class="input" name="body" rows="5" maxlength="5000" required></textarea></label>
+      <button class="btn primary">Envoyer</button>
+    </form>
+  </div></section></main>
+  <footer class="site-footer"><div class="shell footer-grid">
+    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-phone"></i><a href="tel:+24382000000">+243 820 000 000</a></li><li><i class="fa-solid fa-location-dot"></i><span>Kinshasa, République démocratique du Congo</span></li></ul></div>
+    <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
+    <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
+    <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>
+  </div><div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div></footer>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/survival-food.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Survival Food">
+  <title>Produit | Survival Food</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/supabase-client.js" defer></script>
+  <script src="assets/js/products.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body class="inner-page">
+  <header class="site-header"><nav class="shell nav" aria-label="Navigation principale">
+    <a class="brand" href="index.html"><span class="brand-circle">SF</span><span><strong>Survival Food</strong><small>Surgelés prêts à cuire</small></span></a>
+    <div class="nav-links" id="navLinks"><a href="index.html">Accueil</a><a href="produits.html">Produits</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a></div>
+    <a class="cart-button" href="panier.html" aria-label="Voir le panier"><i class="fa-solid fa-cart-shopping"></i><b data-cart-count>0</b></a>
+    <button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+  </nav></header>
+  <main><section class="section"><div class="container">
+    <div id="productDetail" class="card"><p>Chargement du produit…</p></div>
+    <p><a class="btn outline" href="produits.html">Retour au catalogue</a></p>
+  </div></section></main>
+  <footer class="site-footer"><div class="shell footer-grid">
+    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-phone"></i><a href="tel:+24382000000">+243 820 000 000</a></li><li><i class="fa-solid fa-location-dot"></i><span>Kinshasa, République démocratique du Congo</span></li></ul></div>
+    <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
+    <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
+    <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>
+  </div><div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div></footer>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const detail = document.querySelector('#productDetail');
+      try {
+        const products = await window.loadProducts();
+        const id = new URLSearchParams(location.search).get('id');
+        const product = products.find(item => item.id === id);
+        if (!product) {
+          detail.innerHTML = '<p class="notice">Ce produit n’est pas disponible.</p>';
+          return;
+        }
+        const image = /^https?:\/\//i.test(product.image || '') ? product.image : '';
+        const imageMarkup = image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(product.name)}">` : '<div class="product-image-empty">Image à venir</div>';
+        const soldOut = window.supabaseClient && Number(product.stock) <= 0;
+        detail.innerHTML = `<div class="product-detail">${imageMarkup}<div><p class="catalogue-category">${escapeHtml(product.category)}</p><h1>${escapeHtml(product.name)}</h1><p>${escapeHtml(product.description)}</p><p class="catalogue-price">${money(product.price)}</p>${window.supabaseClient ? `<p>Stock : ${Number(product.stock)}</p>` : ''}${soldOut ? '<p class="stock-message" role="status">Épuisé — bientôt disponible</p><button class="btn" type="button" disabled>Indisponible</button>' : `<button class="btn primary" type="button" data-add="${escapeHtml(product.id)}">Ajouter au panier</button>`}</div></div>`;
+      } catch (error) {
+        detail.innerHTML = `<p class="notice">${escapeHtml(error.message)}</p>`;
+      }
+    });
+  </script>
+</body>
+</html>

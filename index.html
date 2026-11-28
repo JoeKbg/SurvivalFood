@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/icons/survival-food.svg" type="image/svg+xml">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Survival Food">
+  <title>Survival Food — Surgelés prêts à cuire</title>
+  <meta name="description" content="Aliments surgelés déjà assaisonnés et prêts à cuire à Longueuil.">
+  <meta name="theme-color" content="#102b35">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="assets/js/supabase-config.js" defer></script>
+  <script src="assets/js/supabase-client.js" defer></script>
+  <script src="assets/js/products.js" defer></script>
+  <script src="assets/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#contenu">Aller au contenu</a>
+  <header class="site-header">
+    <nav class="shell nav" aria-label="Navigation principale">
+      <a class="brand" href="index.html" aria-label="Survival Food, accueil"><span class="brand-circle">SF</span><span><strong>Survival Food</strong><small>Surgelés prêts à cuire</small></span></a>
+      <div class="nav-links" id="navLinks">
+        <a class="active" href="index.html">Accueil</a><a href="produits.html">Produits</a><a href="a-propos.html">À propos</a><a href="contact.html">Contact</a>
+      </div>
+      <a class="cart-button" href="panier.html" aria-label="Voir le panier"><i class="fa-solid fa-cart-shopping"></i><b data-cart-count>0</b></a>
+      <button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+    </nav>
+  </header>
+
+  <main id="contenu">
+    <section class="hero">
+      <div class="hero-bg"></div>
+      <div class="shell hero-inner">
+        <span class="pill">Food d'urgence · prêt à cuire</span>
+        <h1>Des aliments d'urgence surgelés, déjà épicés et prêts pour le feu.</h1>
+        <p>Poulet, cuisses, cotisse en brochettes, poisson et poisson salé à la congolaise : chaque sachet arrive déjà assaisonné et congelé. Vous décongelez, vous mettez au four, à l'airfryer ou sur le gril, et c'est prêt.</p>
+        <div class="hero-actions"><a class="btn primary" href="produits.html">Découvrir la gamme</a><a class="btn ghost" href="produits.html?category=Kits d'urgence">Composer mon kit d'urgence</a></div>
+        <ul class="hero-points"><li><i class="fa-solid fa-snowflake"></i>Surgelé à -18 °C</li><li><i class="fa-solid fa-pepper-hot"></i>Déjà épicé et assaisonné</li><li><i class="fa-solid fa-fire-burner"></i>Four, airfryer ou gril</li></ul>
+      </div>
+    </section>
+
+    <section class="shell reassurance" aria-label="Nos engagements">
+      <article><span><i class="fa-solid fa-snowflake"></i></span><div><h2>Surgelé à cœur</h2><p>Chaîne du froid respectée jusqu'à votre congélateur.</p></div></article>
+      <article><span><i class="fa-solid fa-pepper-hot"></i></span><div><h2>Déjà assaisonné</h2><p>Marinades préparées chez nous, aucune épice à ajouter.</p></div></article>
+      <article><span><i class="fa-solid fa-fire-burner"></i></span><div><h2>Prêt en 10 à 20 minutes</h2><p>Cuisson simple au four, à l'airfryer ou au gril.</p></div></article>
+      <article><span><i class="fa-solid fa-shield-halved"></i></span><div><h2>Qualité contrôlée</h2><p>Produits frais sélectionnés et conditionnés par nos soins.</p></div></article>
+    </section>
+
+    <section class="section categories">
+      <div class="shell">
+        <header class="section-title reveal"><p>Ce que nous préparons</p><h2>Tout est déjà prêt dans votre congélateur.</h2></header>
+        <div class="category-grid">
+          <a class="category-card reveal" href="produits.html?category=Poulet"><img src="https://static.s123-cdn-static-d.com/ready_uploads/media/9067179/800_6385e75ccfdf0.jpg?format=avif" alt="Poulet mariné"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-drumstick-bite"></i></span><h3>Poulet</h3><p>Entier, cuisses ou ailes, marinés et prêts à cuire.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
+          <a class="category-card reveal" href="produits.html?category=Poisson"><img src="https://cdn-cms.f-static.com/ready_uploads/media/3353772/800_5e34502f64560.jpg?format=avif" alt="Poisson assaisonné"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-fish"></i></span><h3>Poisson</h3><p>Filets, tilapia entier et poisson salé assaisonnés.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
+          <a class="category-card reveal" href="produits.html?category=Assortiments%20%26%20grillades"><img src="https://files.cdn-files-a.com/admin/system_photos_stock/800_6aee969fc2faa.jpg?format=avif" alt="Assortiments et grillades"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-fire"></i></span><h3>Assortiments &amp; grillades</h3><p>Cotisse et plateaux mixtes pour recevoir sans effort.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
+          <a class="category-card reveal" href="produits.html?category=Kits d'urgence"><img src="https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162cf6cc2a.jpg?format=avif" alt="Kits d'urgence"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-box-open"></i></span><h3>Kits d'urgence</h3><p>Des réserves complètes de protéines pour plusieurs jours.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="shell kit-panel reveal">
+        <div><p class="kicker">Kits d'urgence</p><h2>Une réserve complète, prête à cuire.</h2><p>Nos kits regroupent plusieurs protéines déjà assaisonnées et surgelées, dosées pour tenir plusieurs jours.</p><a class="btn primary" href="produits.html?category=Kits d'urgence">Voir les kits</a> <a class="btn ghost" href="contact.html">Demander un devis</a></div>
+        <article class="kit-product"><img src="https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162daaccd0.jpg?format=avif" alt="Ailes de poulet épicées"><h3>Ailes de poulet épicées</h3><p>1 kg — environ 3 portions</p><strong>10,00 $</strong><button class="btn primary" type="button" data-add="ailes-poulet">Ajouter au panier</button></article>
+      </div>
+    </section>
+
+    <section class="section packaging">
+      <div class="shell split">
+        <div class="pack-image"><img src="https://files.cdn-files-a.com/uploads/12613047/800_6af1658956986.png?format=avif" alt="Sachet refermable de produit mariné surgelé"></div>
+        <div class="pack-copy"><p class="kicker">Le conditionnement</p><h2>Chaque produit vient dans son sachet refermable.</h2><p>Nos viandes et poissons sont marinés aux épices, puis surgelés directement dans un sachet refermable hermétique. Le sachet protège la saveur, se range facilement au congélateur et se décongèle sans effort.</p><ul><li><i class="fa-solid fa-check"></i>Sachet refermable hermétique</li><li><i class="fa-solid fa-check"></i>Mariné et surgelé en une étape</li><li><i class="fa-solid fa-check"></i>Se conserve à -18 °C</li><li><i class="fa-solid fa-check"></i>Four, airfryer ou gril</li></ul><a class="btn primary" href="produits.html">Voir la gamme complète</a></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="shell">
+        <header class="section-title reveal"><p>Comment ça marche</p><h2>Quatre étapes, zéro préparation.</h2></header>
+        <div class="step-grid"><article class="step-card reveal"><span>01</span><h3>Choisissez votre kit</h3><p>Sélectionnez les protéines et le format adaptés.</p></article><article class="step-card reveal"><span>02</span><h3>Décongelez simplement</h3><p>Sortez le sachet et laissez-le décongeler.</p></article><article class="step-card reveal"><span>03</span><h3>Cuisez au four ou au gril</h3><p>Tout est déjà assaisonné.</p></article><article class="step-card reveal"><span>04</span><h3>Servez et savourez</h3><p>Un repas complet prêt rapidement.</p></article></div>
+        <div class="custom-cta reveal"><div><p class="kicker">Besoin d'un kit adapté ?</p><h2>Nous composons votre réserve sur mesure.</h2></div><div><p>Indiquez le nombre de personnes et la durée souhaitée.</p><a class="btn primary" href="contact.html">Demander un devis</a> <a class="btn outline" href="produits.html">Parcourir le catalogue</a></div></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-grid">
+      <div class="footer-about">
+        <a class="footer-brand" href="index.html">Survival Food</a>
+        <p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p>
+        <ul class="footer-contact">
+          <li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li>
+          <li><i class="fa-solid fa-phone"></i><a href="tel:+24382000000">+243 820 000 000</a></li>
+          <li><i class="fa-solid fa-location-dot"></i><span>Kinshasa, République démocratique du Congo</span></li>
+        </ul>
+      </div>
+      <nav class="footer-links" aria-label="Catalogue">
+        <h2>Catalogue</h2>
+        <a href="produits.html">Tous les produits</a>
+        <a href="produits.html?category=Poulet">Poulet</a>
+        <a href="produits.html?category=Poisson">Poisson</a>
+        <a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a>
+      </nav>
+      <nav class="footer-links" aria-label="Entreprise">
+        <h2>Entreprise</h2>
+        <a href="a-propos.html">Notre fabrication</a>
+        <a href="produits.html?category=Kits d'urgence">Kits d'urgence</a>
+        <a href="contact.html">Nous contacter</a>
+      </nav>
+      <div class="footer-order">
+        <h2>Commander</h2>
+        <p>Ajoutez vos produits au panier, puis finalisez votre commande en quelques étapes.</p>
+        <div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div>
+      </div>
+    </div>
+    <div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div>
+  </footer>
+</body>
+</html>
