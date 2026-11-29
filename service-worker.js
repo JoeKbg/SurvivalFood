@@ -1,4 +1,4 @@
-const CACHE_NAME = "survival-food-v1";
+const CACHE_NAME = "survival-food-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
