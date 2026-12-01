@@ -10,6 +10,12 @@ Après déploiement, exécutez `supabase/schema.sql` dans l’éditeur SQL du pr
 
 Dans **Authentication → URL Configuration**, définissez comme **Site URL** `https://joekbg.github.io/SurvivalFood/` et ajoutez `https://joekbg.github.io/SurvivalFood/**` à **Redirect URLs**. Pour le développement local, ajoutez aussi `http://127.0.0.1:5500/**` et `http://localhost:5500/**`. Vérifiez que le fournisseur **Email** est activé dans Supabase : ces URL servent à OAuth, à la confirmation de courriel et à la réinitialisation du mot de passe.
 
+## Boîte de réception client
+
+Pour une nouvelle base, exécutez `supabase/schema.sql`, puis `supabase/admin-messages.sql` et `supabase/customer-inbox.sql` dans l’éditeur SQL Supabase. Sur une base existante, exécutez au minimum les deux derniers scripts dans cet ordre. Le dernier script associe les messages au compte, applique les règles RLS de lecture privée et active Realtime pour les messages et les réponses.
+
+Déployez les fonctions mises à jour depuis la racine du dépôt avec `supabase functions deploy submit-contact-message` et `supabase functions deploy send-admin-message`. Les notifications e-mail et WhatsApp restent soumises à la configuration de leurs secrets Supabase et au consentement WhatsApp du client.
+
 ## Applications Android et iOS
 
 L’application client réutilise le site avec Capacitor. L’application d’administration est un projet Android distinct (`com.survivalfood.admin`) et ne charge que l’interface d’administration.

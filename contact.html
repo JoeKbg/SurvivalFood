@@ -26,20 +26,23 @@
     <button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
   </nav></header>
   <main><section class="section"><div class="container">
-    <h1>Contact</h1>
-    <p class="notice">Écrivez-nous; votre message sera transmis à notre équipe.</p>
-    <form class="card">
-      <label>Nom<input class="input" name="name" autocomplete="name" maxlength="120" required></label>
-      <label>Courriel<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+    <h1>Écrivez-nous</h1>
+    <p class="notice">Envoyez-nous un message depuis votre compte. Il restera dans votre boîte de réception jusqu’à notre réponse.</p>
+    <form class="card" id="contactMessageForm">
+      <p id="contactIdentity" class="contact-identity">Votre compte Survival Food</p>
+      <label>Nom<input class="input" name="name" autocomplete="name" maxlength="120" readonly required></label>
+      <label>Courriel<input class="input" name="email" type="email" autocomplete="email" maxlength="254" readonly required></label>
       <label>Sujet<input class="input" name="subject" maxlength="160" required></label>
       <label>Numéro WhatsApp (facultatif)<input class="input" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+1 450 555 0123"></label>
       <label class="contact-whatsapp-consent"><input name="whatsapp_opt_in" type="checkbox"> J’accepte d’être contacté sur WhatsApp au sujet de ce message.</label>
       <label>Message<textarea class="input" name="body" rows="5" maxlength="5000" required></textarea></label>
-      <button class="btn primary">Envoyer</button>
+      <button class="btn primary" type="submit">Envoyer le message</button>
+      <p class="form-status" id="contactMessageStatus" role="status" aria-live="polite"></p>
     </form>
+    <p class="contact-account-link">Après l’envoi, consultez vos messages et nos réponses dans <a href="compte.html">Mon compte</a>.</p>
   </div></section></main>
   <footer class="site-footer"><div class="shell footer-grid">
-    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
+    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
     <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
     <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
     <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>

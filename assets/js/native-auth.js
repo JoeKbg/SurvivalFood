@@ -2,10 +2,12 @@ import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 
 const redirectUrl = window.SURVIVAL_FOOD_NATIVE_AUTH_REDIRECT;
+const handledCallbackKey = "survival-food-handled-auth-callback";
 let supabaseClient = window.supabaseClient;
 
 async function handleCallback(url) {
   if (!supabaseClient || !redirectUrl || !url.startsWith(redirectUrl)) return;
+  if (sessionStorage.getItem(handledCallbackKey) === url) return;
 
   const callback = new URL(url);
   const hash = new URLSearchParams(callback.hash.slice(1));
@@ -33,9 +35,18 @@ async function handleCallback(url) {
     if (error) throw error;
   }
 
+  sessionStorage.setItem(handledCallbackKey, url);
   if (isRecovery) {
-    window.nativeAuthRecoveryRequested = true;
-    window.dispatchEvent(new Event("native-auth:password-recovery"));
+    const recoveryUrl = new URL("compte.html", window.location.href);
+    recoveryUrl.searchParams.set("recovery", "1");
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.pathname.endsWith("/compte.html")
+      && currentUrl.searchParams.get("recovery") === "1") {
+      window.nativeAuthRecoveryRequested = true;
+      window.dispatchEvent(new Event("native-auth:password-recovery"));
+    } else {
+      window.location.replace(recoveryUrl.href);
+    }
   }
 }
 

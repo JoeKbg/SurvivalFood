@@ -16,9 +16,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.querySelector('#accountSetup');
   const historyStatus = document.querySelector('#historyStatus');
   const historyBox = document.querySelector('#orderHistory');
+  const messageInbox = document.querySelector('#accountMessages');
+  const messageInboxStatus = document.querySelector('#messageInboxStatus');
   let activeUserId = '';
   let currentOrders = [];
+  let inboxChannel = null;
+  let inboxRefreshTimer = 0;
   let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
+    || new URLSearchParams(location.search).get('recovery') === '1'
     || window.nativeAuthRecoveryRequested === true;
 
   window.addEventListener('native-auth:password-recovery', () => {
@@ -56,6 +61,16 @@ document.addEventListener('DOMContentLoaded', () => {
   const hasValidCanadianPostalCode = value =>
     /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(value || '').trim());
 
+  function getAccountRedirectUrl() {
+    if (window.Capacitor?.isNativePlatform()) return window.getAuthRedirectUrl('compte.html');
+    const redirectUrl = new URL('compte.html', location.href);
+    const currentParams = new URLSearchParams(location.search);
+    ['return', 'return_to', 'reference'].forEach(key => {
+      if (currentParams.has(key)) redirectUrl.searchParams.set(key, currentParams.get(key));
+    });
+    return redirectUrl.href;
+  }
+
   function setStatus(element, message, isError = false) {
     element.textContent = message;
     element.classList.toggle('is-error', isError);
@@ -63,9 +78,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showSignedOut(message = '') {
     activeUserId = '';
+    if (inboxChannel) {
+      client?.removeChannel(inboxChannel);
+      inboxChannel = null;
+    }
     passwordRecoveryPanel.hidden = true;
     signedOutPanel.hidden = false;
     signedInPanel.hidden = true;
+    if (!message) {
+      const authReason = new URLSearchParams(location.search).get('auth');
+      if (authReason === 'required') message = 'Connectez-vous pour accéder à Survival Food.';
+      else if (authReason === 'error') message = 'Impossible de vérifier votre session. Réessayez de vous connecter.';
+    }
     setStatus(status, message, Boolean(message));
   }
 
@@ -120,7 +144,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderOrders(orders, messages) {
     currentOrders = orders;
-    historyBox.innerHTML = orders.length ? orders.map(order => {
+    const renderOrder = order => {
       const reference = orderReference(order);
       const items = (order.order_items || []).map(item =>
         `<li>${escape(item.product_name)} × ${Number(item.quantity)} — ${money(item.unit_price)}</li>`
@@ -139,7 +163,134 @@ document.addEventListener('DOMContentLoaded', () => {
         <ul>${items || '<li>Aucun article détaillé</li>'}</ul>
         ${renderConversation(order, messages)}
       </details>`;
-    }).join('') : '<p>Vous n’avez pas encore passé de commande. <a href="produits.html">Découvrir le catalogue</a></p>';
+    };
+    if (!orders.length) {
+      historyBox.innerHTML = '<p>Vous n’avez pas encore passé de commande. <a href="produits.html">Découvrir le catalogue</a></p>';
+      return;
+    }
+    const completedOrders = orders.filter(order => ['Livrée', 'Annulée'].includes(order.status));
+    const activeOrders = orders.filter(order => !['Livrée', 'Annulée'].includes(order.status));
+    historyBox.innerHTML = [
+      activeOrders.length
+        ? `<section class="account-order-group"><h3>Commandes en cours ou en attente</h3>${activeOrders.map(renderOrder).join('')}</section>`
+        : '',
+      completedOrders.length
+        ? `<section class="account-order-group"><h3>Historique des commandes</h3>${completedOrders.map(renderOrder).join('')}</section>`
+        : ''
+    ].filter(Boolean).join('');
+  }
+
+  function renderMessageInbox(messages, replies) {
+    if (!messages.length) {
+      messageInbox.innerHTML = '<p>Aucun message pour le moment. <a href="contact.html">Écrivez-nous</a> pour contacter notre équipe.</p>';
+      return;
+    }
+    const repliesByMessage = new Map();
+    replies.forEach(reply => {
+      const thread = repliesByMessage.get(String(reply.message_id)) || [];
+      thread.push(reply);
+      repliesByMessage.set(String(reply.message_id), thread);
+    });
+    messageInbox.innerHTML = messages.map(message => {
+      const threadReplies = repliesByMessage.get(String(message.id)) || [];
+      const originalRole = message.direction === 'outbound' ? 'admin' : 'customer';
+      const originalName = originalRole === 'admin' ? 'Survival Food' : 'Vous';
+      const original = `<article class="conversation-message ${originalRole}">
+        <header><strong>${originalName}</strong><time>${escape(date(message.created_at))}</time></header>
+        <p>${escape(message.body).replace(/\n/g, '<br>')}</p>
+      </article>`;
+      const replyMarkup = threadReplies.map(reply => `<article class="conversation-message admin">
+        <header><strong>Survival Food</strong><time>${escape(date(reply.created_at))}</time></header>
+        <p>${escape(reply.body).replace(/\n/g, '<br>')}</p>
+      </article>`).join('');
+      const state = threadReplies.length ? 'Réponse reçue' : 'En attente de réponse';
+      return `<article class="account-message-thread">
+        <header class="account-message-heading"><div><h3>${escape(message.subject || 'Message au service client')}</h3>
+          <time>${escape(date(message.created_at))}</time></div><span class="account-message-state">${state}</span></header>
+        <div class="account-conversation-messages">${original}${replyMarkup || '<p class="conversation-empty">Notre équipe vous répondra ici.</p>'}</div>
+      </article>`;
+    }).join('');
+  }
+
+  async function loadMessageInbox(userId) {
+    const { data: messages, error: messagesError } = await client.from('messages')
+      .select('id,name,email,subject,body,direction,created_at')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: false });
+    if (messagesError) throw messagesError;
+    const messageIds = (messages || []).map(message => message.id);
+    let replies = [];
+    if (messageIds.length) {
+      const { data, error } = await client.from('admin_message_replies')
+        .select('id,message_id,body,created_at')
+        .in('message_id', messageIds)
+        .order('created_at');
+      if (error) throw error;
+      replies = data || [];
+    }
+    renderMessageInbox(messages || [], replies);
+  }
+
+  function subscribeToMessageInbox(userId) {
+    if (inboxChannel) client.removeChannel(inboxChannel);
+    inboxChannel = client.channel(`customer-inbox:${userId}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'messages',
+        filter: `user_id=eq.${userId}`
+      }, refreshMessageInbox)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'admin_message_replies'
+      }, refreshMessageInbox)
+      .subscribe(state => {
+        if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') {
+          setStatus(messageInboxStatus, 'La messagerie instantanée est indisponible. Rechargez la page pour actualiser.', true);
+        }
+      });
+  }
+
+  function refreshMessageInbox() {
+    window.clearTimeout(inboxRefreshTimer);
+    inboxRefreshTimer = window.setTimeout(() => {
+      if (!activeUserId) return;
+      loadMessageInbox(activeUserId).catch(error => {
+        setStatus(messageInboxStatus, error.message || 'Impossible d’actualiser vos messages.', true);
+      });
+    }, 250);
+  }
+
+  function getReturnDestination() {
+    const params = new URLSearchParams(location.search);
+    let target = null;
+    if (params.get('return') === 'panier') {
+      target = new URL('panier.html', location.href);
+    } else if (params.get('return') === 'suivi') {
+      target = new URL('suivi.html', location.href);
+      const reference = params.get('reference');
+      if (reference) target.searchParams.set('reference', reference);
+    } else if (params.has('return_to')) {
+      try {
+        target = new URL(params.get('return_to'), location.href);
+      } catch {
+        return null;
+      }
+    }
+    if (!target || target.origin !== location.origin
+      || target.pathname.endsWith('/compte.html')
+      || target.pathname.includes('/admin/')) return null;
+    return target;
+  }
+
+  function returnAfterSignIn(profileComplete) {
+    const destination = getReturnDestination();
+    if (!destination) return false;
+    const destinationPage = destination.pathname.split('/').pop();
+    if (!profileComplete && ['panier.html', 'suivi.html', 'commande.html'].includes(destinationPage)) return false;
+    location.replace(destination.href);
+    return true;
   }
 
   async function showAccount(session) {
@@ -182,7 +333,6 @@ document.addEventListener('DOMContentLoaded', () => {
       && hasValidCanadianPostalCode(profile.postal_code)
       && profile.country === 'Canada'
     );
-    document.querySelector('.account-orders').hidden = !profileComplete;
     setStatus(document.querySelector('#phoneStatus'), profileComplete
       ? ''
       : 'Complétez votre nom, votre numéro WhatsApp et votre adresse canadienne pour continuer.');
@@ -190,17 +340,13 @@ document.addEventListener('DOMContentLoaded', () => {
       detail: { userId: user.id, avatarUrl: profile.avatar_url }
     }));
     const avatar = document.querySelector('#profileAvatar');
-    if (profile.avatar_url && /^https:\/\//i.test(profile.avatar_url)) {
-      avatar.src = profile.avatar_url;
+    const avatarUrl = profile.avatar_url || user.user_metadata?.avatar_url || user.user_metadata?.picture || '';
+    if (/^https:\/\//i.test(avatarUrl)) {
+      avatar.src = avatarUrl;
       avatar.hidden = false;
     } else {
       avatar.hidden = true;
       avatar.removeAttribute('src');
-    }
-
-    if (!profileComplete) {
-      setStatus(historyStatus, '');
-      return;
     }
 
     const { data: orders, error: ordersError } = await client
@@ -227,7 +373,15 @@ document.addEventListener('DOMContentLoaded', () => {
       orderMessages = conversation || [];
     }
     renderOrders(ownedOrders, orderMessages);
+    try {
+      await loadMessageInbox(user.id);
+      setStatus(messageInboxStatus, '');
+      subscribeToMessageInbox(user.id);
+    } catch (error) {
+      setStatus(messageInboxStatus, error.message || 'Impossible de charger vos messages.', true);
+    }
     setStatus(historyStatus, '');
+    returnAfterSignIn(profileComplete);
   }
 
   if (!client) {
@@ -255,7 +409,7 @@ document.addEventListener('DOMContentLoaded', () => {
       signInButtons.forEach(item => { item.disabled = true; });
       setStatus(status, '');
       try {
-        const redirectTo = new URL('compte.html', location.href).href;
+        const redirectTo = getAccountRedirectUrl();
         const { error } = await window.signInWithOAuth({
           client,
           provider: button.dataset.authProvider,
@@ -353,7 +507,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setStatus(status, '');
     try {
       const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: window.getAuthRedirectUrl('compte.html')
+        redirectTo: getAccountRedirectUrl()
       });
       if (error) throw error;
       setStatus(status, 'Si un compte correspond à ce courriel, un lien de réinitialisation sera envoyé.');
@@ -375,7 +529,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (error) throw error;
       if (!data.user) throw new Error('Supabase n’a pas confirmé le changement de mot de passe.');
       passwordRecovery = false;
-      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      const cleanUrl = new URL(location.href);
+      cleanUrl.searchParams.delete('recovery');
+      history.replaceState(null, '', `${cleanUrl.pathname}${cleanUrl.search}`);
       passwordRecoveryPanel.hidden = true;
       await showAccount({ user: data.user });
       setStatus(historyStatus, 'Mot de passe mis à jour.');
@@ -444,17 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!profile) throw new Error('Profil introuvable. Déconnectez-vous puis reconnectez-vous.');
 
       document.querySelector('#profileName').textContent = fullName || 'Client Survival Food';
-      const params = new URLSearchParams(location.search);
-      if (params.get('return') === 'panier') {
-        location.replace(new URL('panier.html', location.href));
-      } else if (params.get('return') === 'suivi') {
-        const trackingUrl = new URL('suivi.html', location.href);
-        const reference = params.get('reference');
-        if (reference) trackingUrl.searchParams.set('reference', reference);
-        location.replace(trackingUrl.href);
-      } else {
-        location.reload();
-      }
+      if (!returnAfterSignIn(true)) location.reload();
     } catch (error) {
       setStatus(phoneStatus, error.message || 'Impossible d’enregistrer vos informations.', true);
     } finally {

@@ -12,6 +12,9 @@ alter table public.messages
   add column if not exists subject text not null default '';
 
 alter table public.messages
+  add column if not exists user_id uuid references auth.users(id) on delete set null;
+
+alter table public.messages
   add column if not exists phone text not null default '';
 
 alter table public.messages
@@ -86,23 +89,29 @@ insert into public.admin_message_settings (id)
 values (1)
 on conflict (id) do nothing;
 
+alter table public.messages enable row level security;
 alter table public.admin_message_replies enable row level security;
 alter table public.admin_message_settings enable row level security;
 alter table public.admin_message_notifications enable row level security;
 
 drop policy if exists "Visitors can send messages" on public.messages;
-create policy "Visitors can send messages"
-  on public.messages for insert to anon, authenticated
-  with check (
-    char_length(name) between 1 and 120
-    and char_length(email) between 3 and 254
-    and char_length(subject) <= 160
-    and char_length(phone) <= 40
-    and char_length(body) between 1 and 5000
-    and is_read = false
-    and direction = 'inbound'
-    and (not whatsapp_opt_in or phone ~ '^\+[1-9][0-9]{7,14}$')
-  );
+drop policy if exists "Customers can send their messages" on public.messages;
+
+drop policy if exists "Customers can view their messages" on public.messages;
+create policy "Customers can view their messages"
+  on public.messages for select to authenticated
+  using (user_id = (select auth.uid()));
+
+drop policy if exists "Admins can view messages" on public.messages;
+create policy "Admins can view messages"
+  on public.messages for select to authenticated
+  using ((select public.is_admin()));
+
+drop policy if exists "Admins can update messages" on public.messages;
+create policy "Admins can update messages"
+  on public.messages for update to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
 
 drop policy if exists "Admins can delete messages" on public.messages;
 create policy "Admins can delete messages"
@@ -113,6 +122,18 @@ drop policy if exists "Admins can view message replies" on public.admin_message_
 create policy "Admins can view message replies"
   on public.admin_message_replies for select to authenticated
   using ((select public.is_admin()));
+
+drop policy if exists "Customers can view replies to their messages" on public.admin_message_replies;
+create policy "Customers can view replies to their messages"
+  on public.admin_message_replies for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.messages
+      where public.messages.id = admin_message_replies.message_id
+        and public.messages.user_id = (select auth.uid())
+    )
+  );
 
 drop policy if exists "Admins can manage message settings" on public.admin_message_settings;
 create policy "Admins can manage message settings"
@@ -135,6 +156,9 @@ grant select on public.admin_message_notifications to authenticated;
 grant select on public.admin_message_settings to service_role;
 grant all on public.admin_message_notifications to service_role;
 grant delete on public.messages to authenticated;
+grant update on public.messages to authenticated;
+revoke insert on public.messages from anon, authenticated;
+revoke all on sequence public.messages_id_seq from anon, authenticated;
 grant update (full_name, phone, whatsapp_opt_in) on public.profiles to authenticated;
 
 create or replace function public.require_profile_whatsapp_phone()

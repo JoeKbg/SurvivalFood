@@ -31,10 +31,20 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return jsonResponse({ error: "Méthode non autorisée." }, 405);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!supabaseUrl || !serviceRoleKey) {
+  const authorization = request.headers.get("Authorization");
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
     return jsonResponse({ error: "La fonction Supabase n’est pas complètement configurée." }, 500);
   }
+  if (!authorization) return jsonResponse({ error: "Connectez-vous pour envoyer un message." }, 401);
+
+  const userClient = createClient(supabaseUrl, anonKey, {
+    global: { headers: { Authorization: authorization } },
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: userData, error: userError } = await userClient.auth.getUser();
+  if (userError || !userData.user) return jsonResponse({ error: "Votre session est invalide. Reconnectez-vous." }, 401);
 
   let input: Record<string, unknown>;
   try {
@@ -47,8 +57,10 @@ Deno.serve(async (request) => {
     return jsonResponse({ error: error instanceof Error ? error.message : "Requête invalide." }, 400);
   }
 
-  const name = typeof input.name === "string" ? input.name.trim() : "";
-  const email = typeof input.email === "string" ? input.email.trim().toLowerCase() : "";
+  const name = typeof input.name === "string" && input.name.trim()
+    ? input.name.trim()
+    : String(userData.user.user_metadata?.full_name || userData.user.user_metadata?.name || "Client Survival Food").trim();
+  const email = String(userData.user.email || "").trim().toLowerCase();
   const subject = typeof input.subject === "string" ? input.subject.trim() : "";
   const body = typeof input.body === "string" ? input.body.trim() : "";
   const phone = typeof input.phone === "string" ? normalizePhone(input.phone) : "";
@@ -85,6 +97,7 @@ Deno.serve(async (request) => {
     body,
     is_read: false,
     direction: "inbound",
+    user_id: userData.user.id,
   }).select("id").single();
   if (insertError) return jsonResponse({ error: `Impossible d’enregistrer le message : ${insertError.message}` }, 500);
 

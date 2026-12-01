@@ -118,7 +118,7 @@ Deno.serve(async (request) => {
     }
     const { data: matchingProfile, error: profileError } = await serviceClient
       .from("profiles")
-      .select("phone,whatsapp_opt_in")
+      .select("id,phone,whatsapp_opt_in")
       .eq("email", email)
       .maybeSingle();
     if (profileError) return jsonResponse({ error: `Impossible de vérifier le profil du client : ${profileError.message}` }, 500);
@@ -132,6 +132,7 @@ Deno.serve(async (request) => {
       body,
       is_read: true,
       direction: "outbound",
+      user_id: profile?.id || null,
     }).select("*").single();
     if (error) return jsonResponse({ error: `Impossible de créer le message : ${error.message}` }, 500);
     message = data;
@@ -195,9 +196,9 @@ Deno.serve(async (request) => {
 
   const whatsappStatus = { value: "skipped", error: "" };
   const phone = normalizePhone(String(profile?.phone || message.phone || ""));
-  const whatsappOptIn = profile
-    ? Boolean(profile.whatsapp_opt_in)
-    : Boolean(message.whatsapp_opt_in);
+  const whatsappOptIn = message.direction === "inbound"
+    ? Boolean(message.whatsapp_opt_in)
+    : Boolean(profile?.whatsapp_opt_in || message.whatsapp_opt_in);
   if (!whatsappOptIn) {
     whatsappStatus.error = "Le client n’a pas autorisé les messages WhatsApp.";
   } else if (!phone) {

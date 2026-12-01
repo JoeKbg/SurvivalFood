@@ -173,6 +173,7 @@ create table if not exists public.order_activity (
 
 create table if not exists public.messages (
   id bigint generated always as identity primary key,
+  user_id uuid references auth.users(id) on delete set null,
   name text not null check (char_length(name) between 1 and 120),
   email text not null check (char_length(email) between 3 and 254),
   subject text not null default '' check (char_length(subject) <= 160),
@@ -517,6 +518,11 @@ create policy "Admins can view messages"
   on public.messages for select to authenticated
   using ((select public.is_admin()));
 
+drop policy if exists "Customers can view their messages" on public.messages;
+create policy "Customers can view their messages"
+  on public.messages for select to authenticated
+  using (user_id = (select auth.uid()));
+
 drop policy if exists "Admins can update messages" on public.messages;
 create policy "Admins can update messages"
   on public.messages for update to authenticated
@@ -529,23 +535,24 @@ create policy "Admins can delete messages"
   using ((select public.is_admin()));
 
 drop policy if exists "Visitors can send messages" on public.messages;
-create policy "Visitors can send messages"
-  on public.messages for insert to anon, authenticated
-  with check (
-    char_length(name) between 1 and 120
-    and char_length(email) between 3 and 254
-    and char_length(subject) <= 160
-    and char_length(phone) <= 40
-    and char_length(body) between 1 and 5000
-    and is_read = false
-    and direction = 'inbound'
-    and (not whatsapp_opt_in or phone ~ '^\+[1-9][0-9]{7,14}$')
-  );
+drop policy if exists "Customers can send their messages" on public.messages;
 
 drop policy if exists "Admins can view message replies" on public.admin_message_replies;
 create policy "Admins can view message replies"
   on public.admin_message_replies for select to authenticated
   using ((select public.is_admin()));
+
+drop policy if exists "Customers can view replies to their messages" on public.admin_message_replies;
+create policy "Customers can view replies to their messages"
+  on public.admin_message_replies for select to authenticated
+  using (
+    exists (
+      select 1
+      from public.messages
+      where public.messages.id = admin_message_replies.message_id
+        and public.messages.user_id = (select auth.uid())
+    )
+  );
 
 drop policy if exists "Admins can manage message settings" on public.admin_message_settings;
 create policy "Admins can manage message settings"
@@ -698,8 +705,7 @@ grant usage, select on sequence public.order_messages_id_seq to authenticated;
 grant update (
   full_name, phone, whatsapp_opt_in, address, city, province, postal_code, country
 ) on public.profiles to authenticated;
-grant insert on public.messages to anon, authenticated;
-grant usage, select on sequence public.messages_id_seq to anon, authenticated;
+revoke all on sequence public.messages_id_seq from anon, authenticated;
 
 insert into public.products (id, name, category, price, description, image, stock, active)
 values

@@ -79,6 +79,22 @@ document.addEventListener('DOMContentLoaded', () => {
   updateCartCount();
 
   const pageName = location.pathname.split('/').pop() || 'index.html';
+  const currentPage = {
+    '': 'index.html',
+    'produit.html': 'produits.html'
+  }[pageName] || pageName;
+  const requiresAuth = pageName !== 'compte.html';
+  let authGateResolved = false;
+  let redirectingToAccount = false;
+  const returnTo = `${location.pathname}${location.search}${location.hash}`;
+  const redirectToAccount = reason => {
+    if (redirectingToAccount || !requiresAuth) return;
+    redirectingToAccount = true;
+    const accountUrl = new URL('compte.html', location.href);
+    accountUrl.searchParams.set('return_to', returnTo);
+    accountUrl.searchParams.set('auth', reason);
+    location.replace(accountUrl.href);
+  };
   const primaryNav = document.querySelector('.nav-links');
   primaryNav?.querySelector('a[href="compte.html"]')?.remove();
 
@@ -146,14 +162,39 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.supabaseClient) {
     window.supabaseClient.auth.onAuthStateChange((_event, session) => {
       renderAccountButton(session?.user || null);
+      if (!requiresAuth) return;
+      if (session) {
+        authGateResolved = true;
+        document.documentElement.classList.add('auth-ready');
+      } else if (authGateResolved) {
+        document.documentElement.classList.remove('auth-ready');
+        redirectToAccount('required');
+      }
     });
     window.supabaseClient.auth.getSession().then(({ data, error }) => {
       if (error) {
         console.error('Impossible de charger la session du compte :', error);
+        redirectToAccount('error');
         return;
       }
-      renderAccountButton(data.session?.user || null);
+      const session = data.session;
+      renderAccountButton(session?.user || null);
+      if (!requiresAuth) {
+        document.documentElement.classList.add('auth-ready');
+      } else if (session) {
+        authGateResolved = true;
+        document.documentElement.classList.add('auth-ready');
+      } else {
+        redirectToAccount('required');
+      }
+    }).catch(error => {
+      console.error('Impossible de vérifier la session du compte :', error);
+      redirectToAccount('error');
     });
+  } else if (requiresAuth) {
+    redirectToAccount('unavailable');
+  } else {
+    document.documentElement.classList.add('auth-ready');
   }
 
   if (typeof window.loadProducts === 'function') {
@@ -170,13 +211,38 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (pageName === 'contact.html') {
-    const form = document.querySelector('.section form.card');
+    const form = document.querySelector('#contactMessageForm');
     if (form) {
-      form.querySelector('button').type = 'submit';
-      const status = document.createElement('p');
-      status.className = 'form-status';
-      status.setAttribute('role', 'status');
-      form.append(status);
+      const status = document.querySelector('#contactMessageStatus');
+      const identity = document.querySelector('#contactIdentity');
+      const client = window.supabaseClient;
+
+      async function loadContactIdentity() {
+        if (!client) throw new Error('La connexion à Supabase est indisponible.');
+        const { data: userData, error: userError } = await client.auth.getUser();
+        if (userError) throw userError;
+        if (!userData.user) {
+          redirectToAccount('required');
+          return;
+        }
+        const { data: profile, error: profileError } = await client.from('profiles')
+          .select('email,full_name,phone')
+          .eq('id', userData.user.id)
+          .maybeSingle();
+        if (profileError) throw profileError;
+        const name = profile?.full_name || userData.user.user_metadata?.full_name
+          || userData.user.user_metadata?.name || 'Client Survival Food';
+        const email = userData.user.email || profile?.email || '';
+        form.elements.name.value = name;
+        form.elements.email.value = email;
+        form.elements.phone.value = profile?.phone || '';
+        identity.textContent = `Message envoyé depuis le compte ${email}.`;
+      }
+
+      loadContactIdentity().catch(error => {
+        status.textContent = error.message || 'Impossible de charger les coordonnées de votre compte.';
+        status.classList.add('is-error');
+      });
 
       form.addEventListener('submit', async event => {
         event.preventDefault();
@@ -186,22 +252,18 @@ document.addEventListener('DOMContentLoaded', () => {
         status.classList.remove('is-error');
         try {
           const client = window.requireSupabaseClient();
+          const { data: userData, error: userError } = await client.auth.getUser();
+          if (userError) throw userError;
+          if (!userData.user) throw new Error('Connectez-vous pour envoyer un message.');
           const message = Object.fromEntries(new FormData(form));
           message.whatsapp_opt_in = form.querySelector('[name="whatsapp_opt_in"]').checked;
+          message.email = userData.user.email || message.email;
           message.phone = String(message.phone || '').replace(/[\s()-]/g, '');
           if (message.whatsapp_opt_in && !/^\+[1-9]\d{7,14}$/.test(message.phone)) {
             throw new Error('Pour autoriser WhatsApp, saisissez un numéro international valide avec le code du pays.');
           }
           const { data, error } = await client.functions.invoke('submit-contact-message', { body: message });
-          if (error) {
-            if ([400, 429].includes(error.context?.status)) throw error;
-            const { error: saveError } = await client.from('messages').insert(message);
-            if (saveError) throw saveError;
-            form.reset();
-            status.textContent = 'Votre message est enregistré dans l’administration, mais les notifications e-mail/WhatsApp ne sont pas disponibles pour le moment.';
-            status.classList.add('is-error');
-            return;
-          }
+          if (error) throw error;
           if (!data?.messageId) throw new Error('Le service n’a pas confirmé l’enregistrement du message.');
           form.reset();
           const deliveryStatus = value => ({
@@ -220,6 +282,7 @@ document.addEventListener('DOMContentLoaded', () => {
           if (data.emailStatus !== 'sent' || data.whatsappStatus === 'failed' || data.notificationLogError) {
             status.classList.add('is-error');
           }
+          await loadContactIdentity();
         } catch (error) {
           status.textContent = error.message || 'Impossible d’envoyer votre message.';
           status.classList.add('is-error');
@@ -230,10 +293,6 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const currentPage = {
-    '': 'index.html',
-    'produit.html': 'produits.html'
-  }[pageName] || pageName;
   document.querySelectorAll('.nav-links a').forEach(link => {
     const isCurrent = link.getAttribute('href') === currentPage;
     link.classList.toggle('active', isCurrent);

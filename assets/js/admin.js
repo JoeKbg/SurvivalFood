@@ -28,6 +28,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let messageNotificationsError = null;
   let currentPage = 'dashboard';
   let openingSession = false;
+  let adminMessageChannel = null;
+  let messageRefreshTimer = 0;
   let selectedOrderId = '';
   let selectedInfoOrderId = '';
   let selectedMessageId = '';
@@ -64,6 +66,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function showLogin(message = '') {
+    if (adminMessageChannel) {
+      client?.removeChannel(adminMessageChannel);
+      adminMessageChannel = null;
+    }
     loginPanel.hidden = false;
     adminPanel.hidden = true;
     if (message) setStatus(loginStatus, message, true);
@@ -148,6 +154,35 @@ document.addEventListener('DOMContentLoaded', () => {
     setStatus(adminStatus, migrationErrors.length
       ? `Exécutez les migrations SQL requises. ${migrationErrors.join(' — ')}`
       : '', Boolean(migrationErrors.length));
+  }
+
+  function refreshAdminMessages() {
+    window.clearTimeout(messageRefreshTimer);
+    messageRefreshTimer = window.setTimeout(() => {
+      if (!adminPanel.hidden) {
+        loadData().catch(error => setStatus(adminStatus, error.message || 'Impossible d’actualiser les messages.', true));
+      }
+    }, 250);
+  }
+
+  function subscribeToAdminMessages() {
+    if (adminMessageChannel) client.removeChannel(adminMessageChannel);
+    adminMessageChannel = client.channel('admin-message-inbox')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'messages'
+      }, refreshAdminMessages)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'admin_message_replies'
+      }, refreshAdminMessages)
+      .subscribe(state => {
+        if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') {
+          setStatus(adminStatus, 'La mise à jour instantanée des messages est indisponible. Actualisez la page pour voir les nouveaux messages.', true);
+        }
+      });
   }
 
   function renderDashboard() {
@@ -895,6 +930,7 @@ document.addEventListener('DOMContentLoaded', () => {
       adminPanel.hidden = false;
       document.querySelector('#adminEmail').textContent = session.user.email || '';
       await loadData();
+      subscribeToAdminMessages();
     } catch (error) {
       showLogin(error.message || 'Impossible de vérifier les droits administrateur.');
     } finally {
