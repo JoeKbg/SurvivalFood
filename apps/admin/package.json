@@ -1,0 +1,10 @@
+{
+  "name": "@survival-food/admin-capacitor",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "cap:add:android": "cap add android",
+    "cap:sync:android": "cap sync android",
+    "cap:open:android": "cap open android"
+  }
+}

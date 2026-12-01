@@ -1,3 +1,13 @@
+window.getAuthRedirectUrl = targetPath => {
+  if (window.Capacitor?.isNativePlatform()) {
+    if (!window.SURVIVAL_FOOD_NATIVE_AUTH_REDIRECT) {
+      throw new Error("L’adresse de retour de l’application n’est pas configurée.");
+    }
+    return window.SURVIVAL_FOOD_NATIVE_AUTH_REDIRECT;
+  }
+  return new URL(targetPath, location.href).href;
+};
+
 window.signInWithOAuth = async ({ client, provider, redirectTo }) => {
   if (window.Capacitor?.isNativePlatform()) {
     if (!window.nativeAuth?.signIn) {

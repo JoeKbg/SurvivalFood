@@ -6,7 +6,13 @@ supabase/functions/.env
 .DS_Store
 Thumbs.db
 .vs/
-node_modules/
 www/
-android/
-ios/
+www-admin/
+apps/*/android/app/src/main/assets/public/
+apps/customer/ios/App/App/public/
+**/.gradle/
+**/build/
+**/local.properties
+**/Pods/
+**/DerivedData/
+**/xcuserdata/

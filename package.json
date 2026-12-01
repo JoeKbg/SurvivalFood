@@ -6,11 +6,23 @@
   "engines": {
     "node": ">=22"
   },
+  "workspaces": [
+    "apps/admin"
+  ],
   "scripts": {
     "build:web": "node scripts/build-web.mjs",
     "cap:sync": "npm run build:web && cap sync",
+    "cap:add:customer:android": "cap add android",
+    "cap:add:customer:ios": "cap add ios --packagemanager SPM",
+    "cap:sync:customer:android": "npm run build:web && cap sync android",
+    "cap:sync:customer:ios": "npm run build:web && cap sync ios",
     "cap:android": "cap open android",
-    "cap:ios": "cap open ios"
+    "cap:ios": "cap open ios",
+    "cap:open:customer:android": "cap open android",
+    "cap:open:customer:ios": "cap open ios",
+    "cap:add:admin:android": "npm run cap:add:android --workspace @survival-food/admin-capacitor",
+    "cap:sync:admin:android": "npm run build:web && npm run cap:sync:android --workspace @survival-food/admin-capacitor",
+    "cap:open:admin:android": "npm run cap:open:android --workspace @survival-food/admin-capacitor"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.3",

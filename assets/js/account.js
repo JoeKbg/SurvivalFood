@@ -18,7 +18,13 @@ document.addEventListener('DOMContentLoaded', () => {
   const historyBox = document.querySelector('#orderHistory');
   let activeUserId = '';
   let currentOrders = [];
-  let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
+  let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
+    || window.nativeAuthRecoveryRequested === true;
+
+  window.addEventListener('native-auth:password-recovery', () => {
+    passwordRecovery = true;
+    showPasswordRecovery();
+  });
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -301,7 +307,7 @@ document.addEventListener('DOMContentLoaded', () => {
           email,
           password,
           options: {
-            emailRedirectTo: new URL('compte.html', location.href).href,
+            emailRedirectTo: window.getAuthRedirectUrl('compte.html'),
             data: {
               full_name: fullName,
               phone,
@@ -347,7 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
     setStatus(status, '');
     try {
       const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: new URL('compte.html', location.href).href
+        redirectTo: window.getAuthRedirectUrl('compte.html')
       });
       if (error) throw error;
       setStatus(status, 'Si un compte correspond à ce courriel, un lien de réinitialisation sera envoyé.');

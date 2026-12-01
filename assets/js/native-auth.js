@@ -1,14 +1,16 @@
 import { App } from "@capacitor/app";
 import { Browser } from "@capacitor/browser";
 
-const redirectUrl = "com.survivalfood.app://login-callback";
+const redirectUrl = window.SURVIVAL_FOOD_NATIVE_AUTH_REDIRECT;
 let supabaseClient = window.supabaseClient;
 
 async function handleCallback(url) {
-  if (!supabaseClient || !url.startsWith(redirectUrl)) return;
+  if (!supabaseClient || !redirectUrl || !url.startsWith(redirectUrl)) return;
 
   const callback = new URL(url);
   const hash = new URLSearchParams(callback.hash.slice(1));
+  const isRecovery = callback.searchParams.get("type") === "recovery"
+    || hash.get("type") === "recovery";
   const providerError = callback.searchParams.get("error_description")
     || hash.get("error_description");
   if (providerError) throw new Error(providerError);
@@ -17,20 +19,24 @@ async function handleCallback(url) {
   if (code) {
     const { error } = await supabaseClient.auth.exchangeCodeForSession(code);
     if (error) throw error;
-    return;
+  } else {
+    const accessToken = hash.get("access_token");
+    const refreshToken = hash.get("refresh_token");
+    if (!accessToken || !refreshToken) {
+      throw new Error("Le fournisseur de connexion n’a pas retourné de session.");
+    }
+
+    const { error } = await supabaseClient.auth.setSession({
+      access_token: accessToken,
+      refresh_token: refreshToken
+    });
+    if (error) throw error;
   }
 
-  const accessToken = hash.get("access_token");
-  const refreshToken = hash.get("refresh_token");
-  if (!accessToken || !refreshToken) {
-    throw new Error("Le fournisseur de connexion n’a pas retourné de session.");
+  if (isRecovery) {
+    window.nativeAuthRecoveryRequested = true;
+    window.dispatchEvent(new Event("native-auth:password-recovery"));
   }
-
-  const { error } = await supabaseClient.auth.setSession({
-    access_token: accessToken,
-    refresh_token: refreshToken
-  });
-  if (error) throw error;
 }
 
 if (window.Capacitor?.isNativePlatform()) {

@@ -1,5 +1,11 @@
 {
   "appId": "com.survivalfood.app",
   "appName": "Survival Food",
-  "webDir": "www"
+  "webDir": "www",
+  "android": {
+    "path": "apps/customer/android"
+  },
+  "ios": {
+    "path": "apps/customer/ios"
+  }
 }

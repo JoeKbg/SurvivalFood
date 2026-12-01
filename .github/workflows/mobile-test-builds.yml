@@ -1,0 +1,113 @@
+name: Build mobile test apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "apps/**"
+      - "assets/**"
+      - "capacitor.config.json"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/build-web.mjs"
+      - ".github/workflows/mobile-test-builds.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync customer app
+        run: npm run cap:sync:customer:android
+
+      - name: Sync admin app
+        run: npm run cap:sync:admin:android
+
+      - name: Build customer APK
+        working-directory: apps/customer/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Build admin APK
+        working-directory: apps/admin/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Upload customer APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: survival-food-customer-android-debug
+          path: apps/customer/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Upload admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: survival-food-admin-android-debug
+          path: apps/admin/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+  ios-simulator:
+    runs-on: macos-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync customer app
+        run: npm run cap:sync:customer:ios
+
+      - name: Build iOS Simulator app
+        run: |
+          xcodebuild \
+            -project apps/customer/ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/SurvivalFoodBuild" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package iOS Simulator app
+        run: ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/SurvivalFoodBuild/Build/Products/Debug-iphonesimulator/App.app" "$RUNNER_TEMP/SurvivalFood-iOS-Simulator.zip"
+
+      - name: Upload iOS Simulator app
+        uses: actions/upload-artifact@v4
+        with:
+          name: survival-food-customer-ios-simulator
+          path: ${{ runner.temp }}/SurvivalFood-iOS-Simulator.zip
+          if-no-files-found: error
