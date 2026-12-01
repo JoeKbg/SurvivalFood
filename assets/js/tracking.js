@@ -22,6 +22,8 @@ document.addEventListener('DOMContentLoaded', () => {
     timeStyle: 'short'
   }).format(new Date(value));
   const hasValidWhatsAppNumber = value => /^\+[1-9]\d{7,14}$/.test(String(value || '').replace(/[\s()-]/g, ''));
+  const hasValidCanadianPostalCode = value =>
+    /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(value || '').trim());
 
   function setStatus(message, isError = false) {
     status.textContent = message;
@@ -30,9 +32,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function orderReference(order) {
     const number = Number(order.order_number);
+    const prefix = order.reference_prefix || 'SF';
     return Number.isSafeInteger(number) && number > 0
-      ? `SF-${String(number).padStart(6, '0')}`
-      : `SF-${String(order.id || '').slice(0, 8).toUpperCase()}`;
+      ? `${prefix}-${String(number).padStart(6, '0')}`
+      : `${prefix}-${String(order.id || '').slice(0, 8).toUpperCase()}`;
   }
 
   function renderOrder(order) {
@@ -44,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const customer = order.customer || {};
     const address = [
       customer.address,
-      [customer.city, customer.postal].filter(Boolean).join(' '),
+      [customer.city, customer.province, customer.postal].filter(Boolean).join(' '),
       customer.country
     ].filter(Boolean).join(', ');
 
@@ -93,11 +96,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const { data: profile, error } = await client.from('profiles')
-        .select('phone')
+        .select('full_name,phone,address,city,province,postal_code,country')
         .eq('id', currentUser.id)
         .maybeSingle();
       if (error) throw error;
-      if (!hasValidWhatsAppNumber(profile?.phone)) {
+      if (
+        !profile?.full_name?.trim()
+        || !hasValidWhatsAppNumber(profile.phone)
+        || !profile.address?.trim()
+        || !profile.city?.trim()
+        || !profile.province?.trim()
+        || !hasValidCanadianPostalCode(profile.postal_code)
+        || profile.country !== 'Canada'
+      ) {
         const accountUrl = new URL('compte.html', location.href);
         accountUrl.searchParams.set('return', 'suivi');
         if (currentReference) accountUrl.searchParams.set('reference', currentReference);
@@ -110,15 +121,15 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const input = currentReference.trim();
-    const match = /^SF-(\d+)$/i.exec(input);
+    const match = /^SF(?:-CA)?-(\d+)$/i.exec(input);
     if (!match || !Number.isSafeInteger(Number(match[1]))) {
-      setStatus('Le numéro doit être au format SF-000001.', true);
+      setStatus('Le numéro doit être au format SF-CA-000001 ou SF-000001.', true);
       return;
     }
 
     let orderQuery = client
       .from('orders')
-      .select('id,user_id,order_number,status,payment_status,total,created_at,customer,order_items(*)');
+      .select('id,user_id,order_number,reference_prefix,status,payment_status,total,created_at,customer,order_items(*)');
     orderQuery = orderQuery.eq('order_number', Number(match[1]));
 
     setStatus('Recherche de votre commande…');

@@ -52,9 +52,10 @@ document.addEventListener('DOMContentLoaded', () => {
     || 'Client';
   const orderReference = order => {
     const number = Number(order.order_number);
+    const prefix = order.reference_prefix || 'SF';
     return Number.isSafeInteger(number) && number > 0
-      ? `SF-${String(number).padStart(6, '0')}`
-      : `SF-${String(order.id || '').slice(0, 8).toUpperCase()}`;
+      ? `${prefix}-${String(number).padStart(6, '0')}`
+      : `${prefix}-${String(order.id || '').slice(0, 8).toUpperCase()}`;
   };
 
   function setStatus(element, message, isError = false) {
@@ -364,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ['Téléphone', customer.phone],
       ['Adresse', customer.address],
       ['Ville', customer.city],
+      ['Province', customer.province],
       ['Code postal', customer.postal],
       ['Pays', customer.country]
     ];
@@ -478,7 +480,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `).join('');
     const address = [
       customer.address,
-      [customer.city, customer.postal].filter(Boolean).join(' '),
+      [customer.city, customer.province, customer.postal].filter(Boolean).join(' '),
       customer.country
     ].filter(Boolean).map(escape).join('<br>');
     const recipientName = escape(customerName(customer));
@@ -1098,7 +1100,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const exportOrders = selectedOrderIds.size
       ? orders.filter(order => selectedOrderIds.has(order.id))
       : getVisibleOrders();
-    const columns = ['Référence', 'Destinataire', 'Courriel destinataire', 'Compte client', 'Téléphone', 'Adresse', 'Ville', 'Code postal', 'Pays', 'Date', 'Total', 'Paiement', 'État', 'Balises', 'Articles'];
+    const columns = ['Référence', 'Destinataire', 'Courriel destinataire', 'Compte client', 'Téléphone', 'Adresse', 'Ville', 'Province', 'Code postal', 'Pays', 'Date', 'Total', 'Paiement', 'État', 'Balises', 'Articles'];
     const csvCell = value => {
       let text = String(value ?? '');
       if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
@@ -1111,7 +1113,7 @@ document.addEventListener('DOMContentLoaded', () => {
         orderReference(order), orderClientName(order), customer.email,
         profiles.find(profile => profile.id === order.user_id)?.email || customer.accountEmail,
         customer.phone,
-        customer.address, customer.city, customer.postal, customer.country, order.created_at,
+        customer.address, customer.city, customer.province, customer.postal, customer.country, order.created_at,
         order.total, order.payment_status, order.status, (order.tags || []).join('; '), items
       ].map(csvCell);
     });

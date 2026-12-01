@@ -3,21 +3,32 @@ document.addEventListener('DOMContentLoaded', () => {
   const signedOutPanel = document.querySelector('#signedOutPanel');
   const signedInPanel = document.querySelector('#signedInPanel');
   const signInButtons = [...document.querySelectorAll('[data-auth-provider]')];
+  const authModeButtons = [...document.querySelectorAll('[data-auth-mode]')];
+  const emailAuthForm = document.querySelector('#emailAuthForm');
+  const signupFields = emailAuthForm.querySelector('[data-signup-fields]');
+  const emailAuthSubmit = document.querySelector('#emailAuthSubmit');
+  const forgotPasswordButton = document.querySelector('#forgotPassword');
+  const passwordRecoveryPanel = document.querySelector('#passwordRecoveryPanel');
+  const passwordRecoveryForm = document.querySelector('#passwordRecoveryForm');
+  const passwordRecoveryStatus = document.querySelector('#passwordRecoveryStatus');
+  const profileForm = document.querySelector('#profileForm');
   const status = document.querySelector('#accountStatus');
   const setupNotice = document.querySelector('#accountSetup');
   const historyStatus = document.querySelector('#historyStatus');
   const historyBox = document.querySelector('#orderHistory');
   let activeUserId = '';
   let currentOrders = [];
+  let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery';
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
   const orderReference = order => {
     const number = Number(order.order_number);
+    const prefix = order.reference_prefix || 'SF';
     return Number.isSafeInteger(number) && number > 0
-      ? `SF-${String(number).padStart(6, '0')}`
-      : `SF-${String(order.id || '').slice(0, 8).toUpperCase()}`;
+      ? `${prefix}-${String(number).padStart(6, '0')}`
+      : `${prefix}-${String(order.id || '').slice(0, 8).toUpperCase()}`;
   };
   const money = value => new Intl.NumberFormat('fr-CA', {
     style: 'currency', currency: 'CAD'
@@ -26,6 +37,18 @@ document.addEventListener('DOMContentLoaded', () => {
     dateStyle: 'medium', timeStyle: 'short'
   }).format(new Date(value));
   const hasValidWhatsAppNumber = value => /^\+[1-9]\d{7,14}$/.test(String(value || '').replace(/[\s()-]/g, ''));
+  const normalizeWhatsAppNumber = value => {
+    const phone = String(value || '').replace(/[\s()-]/g, '');
+    if (/^\d{10}$/.test(phone)) return `+1${phone}`;
+    if (/^1\d{10}$/.test(phone)) return `+${phone}`;
+    return phone;
+  };
+  const normalizePostalCode = value => {
+    const postal = String(value || '').replace(/\s/g, '').toUpperCase();
+    return postal.length === 6 ? `${postal.slice(0, 3)} ${postal.slice(3)}` : postal;
+  };
+  const hasValidCanadianPostalCode = value =>
+    /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(value || '').trim());
 
   function setStatus(element, message, isError = false) {
     element.textContent = message;
@@ -34,9 +57,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showSignedOut(message = '') {
     activeUserId = '';
+    passwordRecoveryPanel.hidden = true;
     signedOutPanel.hidden = false;
     signedInPanel.hidden = true;
     setStatus(status, message, Boolean(message));
+  }
+
+  function showPasswordRecovery() {
+    activeUserId = '';
+    signedOutPanel.hidden = true;
+    signedInPanel.hidden = true;
+    passwordRecoveryPanel.hidden = false;
+  }
+
+  function setAuthMode(mode) {
+    const isSignup = mode === 'signup';
+    authModeButtons.forEach(button => {
+      const active = button.dataset.authMode === mode;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+    signupFields.hidden = !isSignup;
+    signupFields.querySelectorAll('[data-required-signup]').forEach(field => {
+      field.required = isSignup;
+    });
+    emailAuthSubmit.textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
+    emailAuthForm.querySelector('[name="password"]').autocomplete = isSignup ? 'new-password' : 'current-password';
+    document.querySelectorAll('[data-provider-label]').forEach(label => {
+      const provider = label.closest('[data-auth-provider]').dataset.authProvider;
+      const providerName = provider === 'apple' ? 'Apple / iCloud' : 'Google';
+      label.textContent = `${isSignup ? 'Créer un compte' : 'Continuer'} avec ${providerName}`;
+    });
   }
 
   function renderConversationMessages(order, messages) {
@@ -68,11 +119,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const items = (order.order_items || []).map(item =>
         `<li>${escape(item.product_name)} × ${Number(item.quantity)} — ${money(item.unit_price)}</li>`
       ).join('');
+      const shippingAddress = [
+        order.customer?.address,
+        [order.customer?.city, order.customer?.province, order.customer?.postal].filter(Boolean).join(' '),
+        order.customer?.country
+      ].filter(Boolean).join(', ');
       return `<details class="account-order">
         <summary><span>Commande ${escape(reference)}</span><span>${money(order.total)}</span></summary>
         <p>${escape(date(order.created_at))} · ${escape(order.status)} · ${escape(order.payment_status)}</p>
         <p><a href="suivi.html?reference=${encodeURIComponent(reference)}">Suivre cette commande</a></p>
-        <p>${escape(order.customer?.address || '')} · ${escape(order.customer?.city || '')} ${escape(order.customer?.postal || '')} · ${escape(order.customer?.country || '')}</p>
+        <p>${escape(shippingAddress)}</p>
         <p>${escape(order.customer?.phone || '')} · ${escape(order.customer?.email || '')}</p>
         <ul>${items || '<li>Aucun article détaillé</li>'}</ul>
         ${renderConversation(order, messages)}
@@ -94,7 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const { data: profile, error: profileError } = await client
       .from('profiles')
-      .select('id,email,full_name,avatar_url,phone,whatsapp_opt_in,created_at')
+      .select('id,email,full_name,avatar_url,phone,whatsapp_opt_in,address,city,province,postal_code,country,created_at')
       .eq('id', user.id)
       .single();
     if (profileError) {
@@ -106,12 +162,24 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('#profileEmail').textContent = profile.email || user.email || '';
     document.querySelector('#profileFullName').value = profile.full_name || '';
     document.querySelector('#profilePhone').value = profile.phone || '';
+    document.querySelector('#profileAddress').value = profile.address || '';
+    document.querySelector('#profileCity').value = profile.city || '';
+    document.querySelector('#profileProvince').value = profile.province || '';
+    document.querySelector('#profilePostalCode').value = profile.postal_code || '';
     document.querySelector('#whatsappOptIn').checked = Boolean(profile.whatsapp_opt_in);
-    const hasWhatsAppNumber = hasValidWhatsAppNumber(profile.phone);
-    document.querySelector('.account-orders').hidden = !hasWhatsAppNumber;
-    setStatus(document.querySelector('#phoneStatus'), hasWhatsAppNumber
+    const profileComplete = Boolean(
+      profile.full_name?.trim()
+      && hasValidWhatsAppNumber(profile.phone)
+      && profile.address?.trim()
+      && profile.city?.trim()
+      && profile.province?.trim()
+      && hasValidCanadianPostalCode(profile.postal_code)
+      && profile.country === 'Canada'
+    );
+    document.querySelector('.account-orders').hidden = !profileComplete;
+    setStatus(document.querySelector('#phoneStatus'), profileComplete
       ? ''
-      : 'Pour continuer, enregistrez votre numéro WhatsApp au format international (ex. +243…).');
+      : 'Complétez votre nom, votre numéro WhatsApp et votre adresse canadienne pour continuer.');
     window.dispatchEvent(new CustomEvent('account:profile-loaded', {
       detail: { userId: user.id, avatarUrl: profile.avatar_url }
     }));
@@ -124,7 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
       avatar.removeAttribute('src');
     }
 
-    if (!hasWhatsAppNumber) {
+    if (!profileComplete) {
       setStatus(historyStatus, '');
       return;
     }
@@ -158,9 +226,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (!client) {
     signInButtons.forEach(button => { button.disabled = true; });
+    authModeButtons.forEach(button => { button.disabled = true; });
+    emailAuthSubmit.disabled = true;
+    forgotPasswordButton.disabled = true;
     setupNotice.hidden = false;
-    setupNotice.textContent = 'La connexion Google et Apple sera disponible après la configuration de Supabase et des fournisseurs OAuth. Consultez le README.';
+    setupNotice.textContent = 'La création de compte et la connexion seront disponibles après la configuration de Supabase. Consultez le README.';
   }
+
+  let authMode = 'signin';
+  authModeButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      authMode = button.dataset.authMode;
+      setAuthMode(authMode);
+      setStatus(status, '');
+    });
+  });
+  setAuthMode(authMode);
 
   signInButtons.forEach(button => {
     button.addEventListener('click', async () => {
@@ -182,12 +263,129 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  emailAuthForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!client) {
+      setStatus(status, 'La connexion à Supabase est indisponible. Rechargez la page.', true);
+      return;
+    }
+
+    const formData = new FormData(emailAuthForm);
+    const email = String(formData.get('email') || '').trim();
+    const password = String(formData.get('password') || '');
+    const buttonText = emailAuthSubmit.textContent;
+    emailAuthSubmit.disabled = true;
+    emailAuthSubmit.textContent = authMode === 'signup' ? 'Création…' : 'Connexion…';
+    setStatus(status, '');
+
+    try {
+      if (authMode === 'signup') {
+        const fullName = String(formData.get('full_name') || '').trim();
+        const phone = normalizeWhatsAppNumber(formData.get('phone'));
+        const postalCode = normalizePostalCode(formData.get('postal_code'));
+        const address = String(formData.get('address') || '').trim();
+        const city = String(formData.get('city') || '').trim();
+        const province = String(formData.get('province') || '');
+        if (!fullName) throw new Error('Saisissez votre nom complet.');
+        if (!address || !city || !province) {
+          throw new Error('Remplissez votre adresse, votre ville et votre province.');
+        }
+        if (!hasValidWhatsAppNumber(phone)) {
+          throw new Error('Saisissez un numéro WhatsApp au format international, par exemple +1 450 555 0123.');
+        }
+        if (!hasValidCanadianPostalCode(postalCode)) {
+          throw new Error('Saisissez un code postal canadien valide, par exemple J4K 2T5.');
+        }
+
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: new URL('compte.html', location.href).href,
+            data: {
+              full_name: fullName,
+              phone,
+              address,
+              city,
+              province,
+              postal_code: postalCode,
+              country: 'Canada'
+            }
+          }
+        });
+        if (error) throw error;
+        if (data.session) {
+          setStatus(status, 'Votre compte est créé.');
+        } else {
+          setStatus(status, 'Si cette adresse peut être inscrite, un courriel de confirmation vous sera envoyé. Si vous avez déjà un compte, choisissez Se connecter.');
+        }
+      } else {
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+      }
+    } catch (error) {
+      setStatus(status, error.message || 'Impossible de traiter votre demande.', true);
+    } finally {
+      emailAuthSubmit.disabled = false;
+      emailAuthSubmit.textContent = buttonText;
+    }
+  });
+
+  forgotPasswordButton.addEventListener('click', async () => {
+    const email = String(emailAuthForm.elements.email.value || '').trim();
+    if (!client) {
+      setStatus(status, 'La connexion à Supabase est indisponible. Rechargez la page.', true);
+      return;
+    }
+    if (!email) {
+      setStatus(status, 'Saisissez votre courriel pour recevoir un lien de réinitialisation.', true);
+      emailAuthForm.elements.email.focus();
+      return;
+    }
+
+    forgotPasswordButton.disabled = true;
+    setStatus(status, '');
+    try {
+      const { error } = await client.auth.resetPasswordForEmail(email, {
+        redirectTo: new URL('compte.html', location.href).href
+      });
+      if (error) throw error;
+      setStatus(status, 'Si un compte correspond à ce courriel, un lien de réinitialisation sera envoyé.');
+    } catch (error) {
+      setStatus(status, error.message || 'Impossible d’envoyer le lien de réinitialisation.', true);
+    } finally {
+      forgotPasswordButton.disabled = false;
+    }
+  });
+
+  passwordRecoveryForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const password = String(new FormData(passwordRecoveryForm).get('password') || '');
+    const button = passwordRecoveryForm.querySelector('button[type="submit"]');
+    button.disabled = true;
+    setStatus(passwordRecoveryStatus, '');
+    try {
+      const { data, error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      if (!data.user) throw new Error('Supabase n’a pas confirmé le changement de mot de passe.');
+      passwordRecovery = false;
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      passwordRecoveryPanel.hidden = true;
+      await showAccount({ user: data.user });
+      setStatus(historyStatus, 'Mot de passe mis à jour.');
+    } catch (error) {
+      setStatus(passwordRecoveryStatus, error.message || 'Impossible de modifier le mot de passe.', true);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   document.querySelector('#signOut').addEventListener('click', async () => {
     const { error } = await client.auth.signOut();
     if (error) setStatus(historyStatus, error.message, true);
   });
 
-  document.querySelector('#phoneForm').addEventListener('submit', async event => {
+  profileForm.addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const phoneStatus = document.querySelector('#phoneStatus');
@@ -207,15 +405,30 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       const formData = new FormData(form);
-      const phone = String(formData.get('phone') || '').replace(/[\s()-]/g, '');
+      const phone = normalizeWhatsAppNumber(formData.get('phone'));
       const fullName = String(formData.get('full_name') || '').trim();
-      if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-        throw new Error('Saisissez un numéro WhatsApp international valide, avec le code du pays (ex. +243…).');
+      const address = String(formData.get('address') || '').trim();
+      const city = String(formData.get('city') || '').trim();
+      const province = String(formData.get('province') || '');
+      const postalCode = normalizePostalCode(formData.get('postal_code'));
+      if (!fullName || !address || !city || !province) {
+        throw new Error('Remplissez votre nom complet et tous les champs de votre adresse.');
+      }
+      if (!hasValidWhatsAppNumber(phone)) {
+        throw new Error('Saisissez un numéro WhatsApp au format international, par exemple +1 450 555 0123.');
+      }
+      if (!hasValidCanadianPostalCode(postalCode)) {
+        throw new Error('Saisissez un code postal canadien valide, par exemple J4K 2T5.');
       }
       const { data: profile, error } = await client.from('profiles')
         .update({
           full_name: fullName,
           phone,
+          address,
+          city,
+          province,
+          postal_code: postalCode,
+          country: 'Canada',
           whatsapp_opt_in: document.querySelector('#whatsappOptIn').checked
         })
         .eq('id', userData.user.id)
@@ -293,14 +506,17 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (client) {
-    client.auth.onAuthStateChange((_event, session) => {
+    client.auth.onAuthStateChange((event, session) => {
       window.setTimeout(() => {
-        if (session) showAccount(session);
+        if (event === 'PASSWORD_RECOVERY') passwordRecovery = true;
+        if (passwordRecovery) showPasswordRecovery();
+        else if (session) showAccount(session);
         else showSignedOut();
       }, 0);
     });
     client.auth.getSession().then(({ data, error }) => {
       if (error) showSignedOut(error.message);
+      else if (passwordRecovery) showPasswordRecovery();
       else if (data.session) showAccount(data.session);
     });
   }

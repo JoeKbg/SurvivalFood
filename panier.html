@@ -46,11 +46,12 @@
           <aside class="card cart-checkout-panel" id="finaliser" aria-labelledby="checkoutHeading">
             <h2 id="checkoutHeading">Finaliser la commande</h2>
             <div id="orderAuthPanel" class="checkout-auth-panel" hidden>
-              <p>Connectez-vous pour enregistrer cette commande dans votre compte et la suivre.</p>
+              <p>Connectez-vous ou créez un compte pour enregistrer cette commande et la suivre.</p>
               <div class="account-provider-buttons">
                 <button class="btn primary" type="button" data-auth-provider="google"><i class="fa-brands fa-google" aria-hidden="true"></i> Continuer avec Google</button>
                 <button class="btn apple-button" type="button" data-auth-provider="apple"><i class="fa-brands fa-apple" aria-hidden="true"></i> Continuer avec Apple</button>
               </div>
+              <p>Vous pouvez aussi créer un compte avec votre courriel depuis <a href="compte.html">Mon compte</a>.</p>
               <p id="checkoutAuthStatus" class="form-status" role="status" aria-live="polite"></p>
             </div>
 
@@ -59,13 +60,25 @@
                 <label>Prénom<input class="input" name="firstName" autocomplete="given-name" maxlength="80" required></label>
                 <label>Nom<input class="input" name="lastName" autocomplete="family-name" maxlength="80" required></label>
                 <label class="checkout-field-wide">Courriel<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
-                <label class="checkout-field-wide">Téléphone<input class="input" name="phone" type="tel" autocomplete="tel" maxlength="40" required></label>
+                <label class="checkout-field-wide">Téléphone<input class="input" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+1 450 555 0123" required></label>
                 <label class="checkout-field-wide">Adresse de livraison<input class="input" name="address" autocomplete="street-address" maxlength="240" required></label>
                 <label>Ville<input class="input" name="city" autocomplete="address-level2" maxlength="120" required></label>
-                <label>Code postal<input class="input" name="postal" autocomplete="postal-code" maxlength="30"></label>
-                <input type="hidden" name="country" value="République démocratique du Congo">
+                <label>Province ou territoire
+                  <select class="input" name="province" autocomplete="address-level1" required>
+                    <option value="">Choisir une province</option>
+                    <option value="AB">Alberta</option><option value="BC">Colombie-Britannique</option>
+                    <option value="PE">Île-du-Prince-Édouard</option><option value="MB">Manitoba</option>
+                    <option value="NB">Nouveau-Brunswick</option><option value="NS">Nouvelle-Écosse</option>
+                    <option value="NU">Nunavut</option><option value="ON">Ontario</option>
+                    <option value="QC">Québec</option><option value="SK">Saskatchewan</option>
+                    <option value="NL">Terre-Neuve-et-Labrador</option><option value="NT">Territoires du Nord-Ouest</option>
+                    <option value="YT">Yukon</option>
+                  </select>
+                </label>
+                <label>Code postal<input class="input" name="postal" autocomplete="postal-code" maxlength="7" placeholder="J4K 2T5" required></label>
+                <input type="hidden" name="country" value="Canada">
               </div>
-              <p class="checkout-note">Vous pouvez modifier ces coordonnées pour faire livrer la commande à une autre personne. Elles ne changent pas les informations de votre compte.</p>
+              <p class="checkout-note">Vous pouvez modifier ces coordonnées pour faire livrer la commande à une autre personne. L’adresse de votre compte restera inchangée.</p>
               <button id="submitOrder" class="btn primary checkout-submit" type="submit">Confirmer la commande</button>
               <p id="orderStatus" class="form-status" role="status" aria-live="polite"></p>
             </form>
@@ -83,7 +96,7 @@
 
   <footer class="site-footer">
     <div class="shell footer-grid">
-      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-phone"></i><a href="tel:+24382000000">+243 820 000 000</a></li><li><i class="fa-solid fa-location-dot"></i><span>Kinshasa, République démocratique du Congo</span></li></ul></div>
+      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
       <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
       <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
       <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande en quelques étapes.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>

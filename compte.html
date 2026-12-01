@@ -28,14 +28,53 @@
   <main><section class="section"><div class="container">
     <header class="section-title"><p>Espace client</p><h1>Mon compte</h1></header>
     <section class="card account-panel" id="signedOutPanel">
-      <h2>Connectez-vous pour retrouver vos commandes</h2>
-      <p>Connectez-vous avec Google ou votre identifiant Apple (iCloud) pour confirmer vos achats et suivre vos commandes.</p>
-      <div class="account-provider-buttons">
-        <button class="btn primary google-button" data-auth-provider="google" type="button"><i class="fa-brands fa-google"></i> Continuer avec Google</button>
-        <button class="btn outline apple-button" data-auth-provider="apple" type="button"><i class="fa-brands fa-apple"></i> Continuer avec Apple / iCloud</button>
+      <h2>Votre compte Survival Food</h2>
+      <p>Connectez-vous ou créez un compte pour enregistrer vos coordonnées et retrouver vos commandes.</p>
+      <div class="account-auth-modes" role="group" aria-label="Mode d’accès au compte">
+        <button class="btn outline active" type="button" data-auth-mode="signin" aria-pressed="true">Se connecter</button>
+        <button class="btn outline" type="button" data-auth-mode="signup" aria-pressed="false">Créer un compte</button>
       </div>
+      <div class="account-provider-buttons">
+        <button class="btn primary google-button" data-auth-provider="google" type="button"><i class="fa-brands fa-google"></i> <span data-provider-label>Continuer avec Google</span></button>
+        <button class="btn outline apple-button" data-auth-provider="apple" type="button"><i class="fa-brands fa-apple"></i> <span data-provider-label>Continuer avec Apple / iCloud</span></button>
+      </div>
+      <p class="account-auth-divider">ou par courriel</p>
+      <form id="emailAuthForm" class="account-email-auth">
+        <div class="form-grid" data-signup-fields hidden>
+          <label class="checkout-field-wide">Nom complet<input class="input" name="full_name" autocomplete="name" maxlength="160" data-required-signup></label>
+          <label class="checkout-field-wide">Numéro WhatsApp<input class="input" name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+1 450 555 0123" data-required-signup></label>
+          <label class="checkout-field-wide">Adresse<input class="input" name="address" autocomplete="street-address" maxlength="240" data-required-signup></label>
+          <label>Ville<input class="input" name="city" autocomplete="address-level2" maxlength="120" data-required-signup></label>
+          <label>Province ou territoire
+            <select class="input" name="province" autocomplete="address-level1" data-required-signup>
+              <option value="">Choisir une province</option>
+              <option value="AB">Alberta</option><option value="BC">Colombie-Britannique</option>
+              <option value="PE">Île-du-Prince-Édouard</option><option value="MB">Manitoba</option>
+              <option value="NB">Nouveau-Brunswick</option><option value="NS">Nouvelle-Écosse</option>
+              <option value="NU">Nunavut</option><option value="ON">Ontario</option>
+              <option value="QC">Québec</option><option value="SK">Saskatchewan</option>
+              <option value="NL">Terre-Neuve-et-Labrador</option><option value="NT">Territoires du Nord-Ouest</option>
+              <option value="YT">Yukon</option>
+            </select>
+          </label>
+          <label>Code postal<input class="input" name="postal_code" autocomplete="postal-code" maxlength="7" placeholder="J4K 2T5" data-required-signup></label>
+        </div>
+        <label>Courriel<input class="input" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+        <label>Mot de passe<input class="input" name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <button id="emailAuthSubmit" class="btn primary" type="submit">Se connecter</button>
+      </form>
+      <button id="forgotPassword" class="account-forgot-password" type="button">Mot de passe oublié?</button>
       <p class="form-status" id="accountStatus" role="status" aria-live="polite"></p>
       <p class="account-setup" id="accountSetup" hidden></p>
+    </section>
+
+    <section id="passwordRecoveryPanel" class="card account-panel" hidden>
+      <h2>Choisir un nouveau mot de passe</h2>
+      <form id="passwordRecoveryForm" class="account-email-auth">
+        <label>Nouveau mot de passe<input class="input" name="password" type="password" autocomplete="new-password" minlength="8" required></label>
+        <button class="btn primary" type="submit">Mettre à jour le mot de passe</button>
+      </form>
+      <p id="passwordRecoveryStatus" class="form-status" role="status" aria-live="polite"></p>
     </section>
 
     <section class="account-panel" id="signedInPanel" hidden>
@@ -44,11 +83,29 @@
         <div class="account-profile-copy"><p class="kicker">Compte connecté</p><h2 id="profileName"></h2><p id="profileEmail"></p></div>
         <button class="btn outline" id="signOut" type="button">Déconnexion</button>
       </article>
-      <form class="card account-phone-form" id="phoneForm">
+      <form class="card account-phone-form" id="profileForm">
+        <h2>Vos coordonnées</h2>
+        <p>Ces renseignements sont requis pour utiliser votre compte et passer une commande.</p>
         <div class="form-grid">
-          <label>Nom complet<input class="input" id="profileFullName" name="full_name" autocomplete="name" maxlength="160"></label>
-          <label>Numéro WhatsApp (format international)<input class="input" id="profilePhone" name="phone" type="tel" autocomplete="tel" maxlength="16" placeholder="+243..." required></label>
+          <label class="checkout-field-wide">Nom complet<input class="input" id="profileFullName" name="full_name" autocomplete="name" maxlength="160" required></label>
+          <label class="checkout-field-wide">Numéro WhatsApp<input class="input" id="profilePhone" name="phone" type="tel" autocomplete="tel" maxlength="20" placeholder="+1 450 555 0123" required></label>
+          <label class="checkout-field-wide">Adresse<input class="input" id="profileAddress" name="address" autocomplete="street-address" maxlength="240" required></label>
+          <label>Ville<input class="input" id="profileCity" name="city" autocomplete="address-level2" maxlength="120" required></label>
+          <label>Province ou territoire
+            <select class="input" id="profileProvince" name="province" autocomplete="address-level1" required>
+              <option value="">Choisir une province</option>
+              <option value="AB">Alberta</option><option value="BC">Colombie-Britannique</option>
+              <option value="PE">Île-du-Prince-Édouard</option><option value="MB">Manitoba</option>
+              <option value="NB">Nouveau-Brunswick</option><option value="NS">Nouvelle-Écosse</option>
+              <option value="NU">Nunavut</option><option value="ON">Ontario</option>
+              <option value="QC">Québec</option><option value="SK">Saskatchewan</option>
+              <option value="NL">Terre-Neuve-et-Labrador</option><option value="NT">Territoires du Nord-Ouest</option>
+              <option value="YT">Yukon</option>
+            </select>
+          </label>
+          <label>Code postal<input class="input" id="profilePostalCode" name="postal_code" autocomplete="postal-code" maxlength="7" placeholder="J4K 2T5" required></label>
         </div>
+        <input type="hidden" name="country" value="Canada">
         <label class="account-whatsapp-consent"><input id="whatsappOptIn" name="whatsapp_opt_in" type="checkbox"> J’accepte de recevoir sur WhatsApp les réponses et mises à jour liées à mes commandes.</label>
         <button class="btn primary account-save-button" type="submit">Enregistrer mes informations</button>
         <p class="form-status" id="phoneStatus" role="status" aria-live="polite"></p>
@@ -58,7 +115,7 @@
     </section>
   </div></section></main>
   <footer class="site-footer"><div class="shell footer-grid">
-    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-phone"></i><a href="tel:+24382000000">+243 820 000 000</a></li><li><i class="fa-solid fa-location-dot"></i><span>Kinshasa, République démocratique du Congo</span></li></ul></div>
+    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:contact@survivalfood.com">contact@survivalfood.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
     <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
     <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
     <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>

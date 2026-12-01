@@ -23,6 +23,18 @@ document.addEventListener('DOMContentLoaded', () => {
     currency: 'CAD'
   }).format(Number(value) || 0);
   const hasValidWhatsAppNumber = value => /^\+[1-9]\d{7,14}$/.test(String(value || '').replace(/[\s()-]/g, ''));
+  const normalizeWhatsAppNumber = value => {
+    const phone = String(value || '').replace(/[\s()-]/g, '');
+    if (/^\d{10}$/.test(phone)) return `+1${phone}`;
+    if (/^1\d{10}$/.test(phone)) return `+${phone}`;
+    return phone;
+  };
+  const normalizePostalCode = value => {
+    const postal = String(value || '').replace(/\s/g, '').toUpperCase();
+    return postal.length === 6 ? `${postal.slice(0, 3)} ${postal.slice(3)}` : postal;
+  };
+  const hasValidCanadianPostalCode = value =>
+    /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/i.test(String(value || '').trim());
 
   function setStatus(element, message, isError = false) {
     element.textContent = message;
@@ -102,6 +114,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!orderForm.elements.lastName.value) orderForm.elements.lastName.value = lastName.join(' ');
     if (!orderForm.elements.email.value) orderForm.elements.email.value = profile?.email || user.email || '';
     if (!orderForm.elements.phone.value) orderForm.elements.phone.value = profile?.phone || '';
+    if (!orderForm.elements.address.value) orderForm.elements.address.value = profile?.address || '';
+    if (!orderForm.elements.city.value) orderForm.elements.city.value = profile?.city || '';
+    if (!orderForm.elements.province.value) orderForm.elements.province.value = profile?.province || '';
+    if (!orderForm.elements.postal.value) orderForm.elements.postal.value = profile?.postal_code || '';
   }
 
   async function updateSession(session) {
@@ -124,12 +140,20 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!client) return;
     const { data: profile, error } = await client
       .from('profiles')
-      .select('email,full_name,phone')
+      .select('email,full_name,phone,address,city,province,postal_code,country')
       .eq('id', user.id)
       .maybeSingle();
     if (error) {
       setStatus(orderStatus, `Impossible de charger votre profil : ${error.message}`, true);
-    } else if (!hasValidWhatsAppNumber(profile?.phone)) {
+    } else if (
+      !profile?.full_name?.trim()
+      || !hasValidWhatsAppNumber(profile.phone)
+      || !profile.address?.trim()
+      || !profile.city?.trim()
+      || !profile.province?.trim()
+      || !hasValidCanadianPostalCode(profile.postal_code)
+      || profile.country !== 'Canada'
+    ) {
       const accountUrl = new URL('compte.html', location.href);
       accountUrl.searchParams.set('return', 'panier');
       location.replace(accountUrl.href);
@@ -223,6 +247,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!items.length) throw new Error('Votre panier est vide.');
 
       const customer = Object.fromEntries(new FormData(orderForm));
+      customer.phone = normalizeWhatsAppNumber(customer.phone);
+      customer.postal = normalizePostalCode(customer.postal);
+      customer.country = 'Canada';
+      if (!hasValidWhatsAppNumber(customer.phone)) {
+        throw new Error('Saisissez un numéro de téléphone valide au format international.');
+      }
+      if (!hasValidCanadianPostalCode(customer.postal)) {
+        throw new Error('Saisissez un code postal canadien valide, par exemple J4K 2T5.');
+      }
       const { data: reference, error } = await client.rpc('place_order', {
         p_customer: customer,
         p_items: items

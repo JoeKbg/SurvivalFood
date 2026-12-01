@@ -150,7 +150,7 @@
             </div>
             <div class="admin-message-routing-fields">
               <label>Adresse e-mail de réception<input class="input" name="recipient_email" type="email" maxlength="254" required placeholder="equipe@exemple.com"></label>
-              <label>WhatsApp de réception de l’équipe (facultatif)<input class="input" name="whatsapp_recipient" type="tel" maxlength="16" placeholder="+243..."></label>
+              <label>WhatsApp de réception de l’équipe (facultatif)<input class="input" name="whatsapp_recipient" type="tel" maxlength="16" placeholder="+1 450 555 0123"></label>
             </div>
             <small>Numéro au format international. Il doit pouvoir recevoir des messages WhatsApp; ce n’est pas le numéro d’envoi Meta.</small>
             <div><button class="btn outline" type="submit">Enregistrer les coordonnées</button><p class="form-status" id="adminMessageSettingsStatus" role="status" aria-live="polite"></p></div>
@@ -185,7 +185,7 @@
       </section>
 
       <section class="admin-page" id="page-clients" hidden>
-        <article class="card admin-panel-card"><h2>Clients</h2><p>Comptes créés avec Google ou Apple et commandes associées.</p><div class="table-wrap"><table><thead><tr><th>Client</th><th>Courriel</th><th>Téléphone</th><th>Commandes</th><th>Dernière commande</th><th>Compte créé</th></tr></thead><tbody id="clientsTable"></tbody></table></div></article>
+        <article class="card admin-panel-card"><h2>Clients</h2><p>Comptes créés avec Google, Apple ou courriel et commandes associées.</p><div class="table-wrap"><table><thead><tr><th>Client</th><th>Courriel</th><th>Téléphone</th><th>Commandes</th><th>Dernière commande</th><th>Compte créé</th></tr></thead><tbody id="clientsTable"></tbody></table></div></article>
       </section>
     </section>
     <dialog class="admin-order-info-dialog" id="orderInfoDialog" aria-labelledby="orderInfoDialogTitle">
