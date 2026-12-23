@@ -187,6 +187,7 @@ body.account-page:has(#signedOutPanel:not([hidden])) .section-title {
   padding: 0 15px;
   border-color: rgba(165, 187, 225, .28);
   border-radius: 999px;
+  background: transparent;
   color: #c9d6ec;
 }
 
@@ -198,7 +199,6 @@ body.account-page:has(#signedOutPanel:not([hidden])) .section-title {
 
 .account-entry .account-provider-buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
 
@@ -213,12 +213,6 @@ body.account-page:has(#signedOutPanel:not([hidden])) .section-title {
   border: 1px solid rgba(165, 187, 225, .28);
   background: rgba(116, 137, 183, .12);
   color: #fff;
-}
-
-.account-entry .apple-button {
-  border: 1px solid rgba(165, 187, 225, .28);
-  background: #f7f9ff;
-  color: #111827;
 }
 
 .account-entry .account-auth-divider {
@@ -301,10 +295,6 @@ body.account-page:has(#signedOutPanel:not([hidden])) .section-title {
 
   .login-brand {
     margin-bottom: 23px;
-  }
-
-  .account-entry .account-provider-buttons {
-    grid-template-columns: 1fr;
   }
 
   .account-entry .account-auth-modes .btn {
