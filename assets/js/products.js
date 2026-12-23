@@ -21,7 +21,7 @@ window.PRODUCTS = [
     "category": "Kits d'urgence",
     "price": 10,
     "description": "Ailes marinées aux épices relevées, prêtes à cuire.",
-    "image": "https://images.unsplash.com/photo-1527477396000-e271b5b2b4d9?auto=format&fit=crop&w=800&q=85"
+    "image": "https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162daaccd0.jpg"
   },
   {
     "id": "filets-poisson",
