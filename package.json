@@ -10,6 +10,7 @@
     "apps/admin"
   ],
   "scripts": {
+    "test": "node --test tests/*.test.mjs",
     "build:web": "node scripts/build-web.mjs",
     "cap:sync": "npm run build:web && cap sync",
     "cap:add:customer:android": "cap add android",
@@ -33,6 +34,7 @@
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
+    "@electric-sql/pglite": "^0.6.4",
     "esbuild": "^0.28.2"
   }
 }

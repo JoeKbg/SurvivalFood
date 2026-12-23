@@ -1,4 +1,4 @@
-const CACHE_NAME = "survival-food-v3";
+const CACHE_NAME = "survival-food-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -16,6 +16,7 @@ const APP_SHELL = [
   "./assets/css/style.css",
   "./assets/css/checkout.css",
   "./assets/css/admin-messages.css",
+  "./assets/css/login.css",
   "./assets/js/app.js",
   "./assets/js/products.js",
   "./assets/js/supabase-config.js",
@@ -46,33 +47,18 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
-    if (url.search) {
-      event.respondWith(fetch(request));
-      return;
-    }
-
-    event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match(request)) || (await caches.match("./index.html")))
-    );
-    return;
-  }
-
+  // Réseau d'abord : sinon le HTML récent serait servi avec un ancien CSS ou JS après une mise en ligne.
   event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-      }
-      return response;
-    }))
+    fetch(request)
+      .then(response => {
+        if (response.ok && !url.search) {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
+        }
+        return response;
+      })
+      .catch(async () => (await caches.match(request, { ignoreSearch: true }))
+        || (request.mode === "navigate" && (await caches.match("./index.html")))
+        || Response.error())
   );
 });

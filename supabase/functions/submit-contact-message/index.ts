@@ -154,7 +154,9 @@ Deno.serve(async (request) => {
         whatsappStatus.error = "Configurez les secrets WhatsApp et le modèle d’alerte administrateur dans Supabase.";
       } else {
         try {
-          const summary = `Nouveau message de ${name} (${email}) — ${subject} : ${body}`.slice(0, 1024);
+          // Meta refuse les retours à la ligne et les espaces multiples dans un paramètre de modèle.
+          const summary = `Nouveau message de ${name} (${email}) — ${subject} : ${body}`
+            .replace(/\s+/g, " ").slice(0, 1024);
           const whatsappResponse = await fetch(`https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`, {
             method: "POST",
             headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
@@ -193,12 +195,8 @@ Deno.serve(async (request) => {
     whatsapp_error: whatsappStatus.error,
   });
 
-  return jsonResponse({
-    messageId: message.id,
-    emailStatus: emailStatus.value,
-    emailError: emailStatus.error,
-    whatsappStatus: whatsappStatus.value,
-    whatsappError: whatsappStatus.error,
-    notificationLogError: notificationError ? "L’état de notification n’a pas pu être archivé." : "",
-  });
+  if (notificationError) console.error("Archivage de la notification :", notificationError.message);
+
+  // Le détail des notifications est réservé à l’administration (admin_message_notifications).
+  return jsonResponse({ messageId: message.id });
 });

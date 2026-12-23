@@ -8,13 +8,23 @@ Les nouveaux comptes demandent un nom complet, un numéro WhatsApp et une adress
 
 Après déploiement, exécutez `supabase/schema.sql` dans l’éditeur SQL du projet Supabase afin d’ajouter les champs de profil et le préfixe canadien des nouvelles références. Les anciennes commandes conservent leurs références `SF-000001`; les nouvelles utilisent `SF-CA-000001`.
 
+Si une erreur `Could not find the 'address' column of 'profiles' in the schema cache` apparaît, exécutez aussi `supabase/profile-address.sql` dans l’éditeur SQL Supabase. Ce script ajoute les coordonnées du profil de façon idempotente et recharge le schéma PostgREST.
+
 Dans **Authentication → URL Configuration**, définissez comme **Site URL** `https://joekbg.github.io/SurvivalFood/` et ajoutez `https://joekbg.github.io/SurvivalFood/**` à **Redirect URLs**. Pour le développement local, ajoutez aussi `http://127.0.0.1:5500/**` et `http://localhost:5500/**`. Vérifiez que le fournisseur **Email** est activé dans Supabase : ces URL servent à OAuth, à la confirmation de courriel et à la réinitialisation du mot de passe.
+
+## Livraison et stock
+
+L’administrateur fixe les frais de livraison par commande, sans taxes, dans **Administration → Produits → Livraison**. Ils valent 0 $ tant qu’ils ne sont pas définis. Annuler une commande remet ses articles en stock; la réactiver les retire de nouveau, si le stock le permet. Exécutez `supabase/schema.sql` avant de publier le site : sans lui, le panier bloque les commandes.
 
 ## Boîte de réception client
 
 Pour une nouvelle base, exécutez `supabase/schema.sql`, puis `supabase/admin-messages.sql` et `supabase/customer-inbox.sql` dans l’éditeur SQL Supabase. Sur une base existante, exécutez au minimum les deux derniers scripts dans cet ordre. Le dernier script associe les messages au compte, applique les règles RLS de lecture privée et active Realtime pour les messages et les réponses.
 
 Déployez les fonctions mises à jour depuis la racine du dépôt avec `supabase functions deploy submit-contact-message` et `supabase functions deploy send-admin-message`. Les notifications e-mail et WhatsApp restent soumises à la configuration de leurs secrets Supabase et au consentement WhatsApp du client.
+
+## Vérifications
+
+`npm test` vérifie la base de données (commandes, stock, livraison), le mode hors connexion, les fichiers préchargés et les messages d’erreur. La mise en ligne est bloquée si un test échoue.
 
 ## Applications Android et iOS
 

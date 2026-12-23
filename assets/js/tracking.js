@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <section class="tracking-order-section">
         <h3>Articles commandés</h3>
         <ul class="tracking-item-list">${items || '<li>Aucun article détaillé</li>'}</ul>
+        <p>Livraison : ${money(order.delivery_fee)}</p>
         <p class="tracking-total"><span>Total</span><strong>${money(order.total)}</strong></p>
         <p class="tracking-payment">Paiement : ${escape(order.payment_status || 'En attente')}</p>
       </section>
@@ -129,7 +130,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let orderQuery = client
       .from('orders')
-      .select('id,user_id,order_number,reference_prefix,status,payment_status,total,created_at,customer,order_items(*)');
+      .select('id,user_id,order_number,reference_prefix,status,payment_status,delivery_fee,total,created_at,customer,order_items(*)');
     orderQuery = orderQuery.eq('order_number', Number(match[1]));
 
     setStatus('Recherche de votre commande…');

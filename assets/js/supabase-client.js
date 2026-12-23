@@ -15,6 +15,12 @@
     return window.supabaseClient;
   };
 
+  // Le message utile d’une fonction Edge est dans le corps de la réponse, pas dans error.message.
+  window.getFunctionErrorMessage = async error => {
+    const body = await error.context?.json?.().catch(() => null);
+    return body?.error || error.message;
+  };
+
   if (
     "serviceWorker" in navigator
     && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")

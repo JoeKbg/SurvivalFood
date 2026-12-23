@@ -10,8 +10,8 @@
   <title>Produits | Survival Food</title>
   <meta name="description" content="Découvrez les produits surgelés marinés et prêts à cuire de Survival Food.">
   <link rel="stylesheet" href="assets/css/style.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" integrity="sha384-DsXFqEUf3HnCU8om0zbXN58DxV7Bo8/z7AbHBGd2XxkeNpdLrygNiGFr/03W0Xmt" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
   <script src="assets/js/supabase-config.js" defer></script>
   <script src="assets/js/supabase-client.js" defer></script>
   <script src="assets/js/products.js" defer></script>
@@ -24,7 +24,7 @@
       <div class="container">
         <header class="catalogue-heading"><p>Sur les délices</p><h1>Des protéines surgelées,<br>déjà assaisonnées.</h1><p class="catalogue-intro">Choisissez un produit pour préparer une gamme complète. Vous décongelez, cuisez au four, à l’airfryer ou au gril, et servez.</p></header>
         <div class="catalogue-toolbar"><div class="filters" id="filters"></div><span class="product-count" id="productCount"></span></div>
-        <div class="product-grid" id="productGrid"></div>
+        <div class="product-grid" id="productGrid" aria-live="polite"><p>Chargement des produits…</p></div>
       </div>
     </section>
   </main>
@@ -75,7 +75,7 @@
       });
       render(requested && categories.includes(requested) ? requested : 'Tout', products);
     } catch (error) {
-      grid.innerHTML = `<p class="notice">${error.message}</p>`;
+      grid.innerHTML = `<p class="notice">${escapeHtml(error.message)}</p>`;
     }
   });
   </script>

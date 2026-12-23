@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const cartLines = document.querySelector('#cartLines');
   const cartStatus = document.querySelector('#cartStatus');
   const subtotal = document.querySelector('#cartSubtotal');
+  const delivery = document.querySelector('#cartDelivery');
   const total = document.querySelector('#cartTotal');
   const authPanel = document.querySelector('#orderAuthPanel');
   const authStatus = document.querySelector('#checkoutAuthStatus');
@@ -13,6 +14,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const signInButtons = [...document.querySelectorAll('[data-auth-provider]')];
   let products = [];
   let productLoadError = '';
+  let deliveryFee = null;
+  let deliveryLoadError = '';
   let currentUser = null;
 
   const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -60,8 +63,9 @@ document.addEventListener('DOMContentLoaded', () => {
     );
 
     subtotal.textContent = formatMoney(cartTotal);
-    total.textContent = formatMoney(cartTotal);
-    submitButton.disabled = !currentUser || !allAvailable;
+    delivery.textContent = cart.length && deliveryFee !== null ? formatMoney(deliveryFee) : '—';
+    total.textContent = formatMoney(cart.length ? cartTotal + (deliveryFee ?? 0) : 0);
+    submitButton.disabled = !currentUser || !allAvailable || deliveryFee === null;
 
     if (!cart.length) {
       cartLines.innerHTML = '<div class="cart-empty-state"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><p>Votre panier est vide.</p><a class="btn primary" href="produits.html">Découvrir les produits</a></div>';
@@ -103,8 +107,8 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `Impossible de charger les produits : ${productLoadError}`
       : unavailableCount
       ? 'Un ou plusieurs articles ne sont pas disponibles en quantité suffisante. Modifiez le panier avant de confirmer.'
-      : '';
-    setStatus(cartStatus, message, Boolean(productLoadError));
+      : deliveryLoadError;
+    setStatus(cartStatus, message, Boolean(productLoadError || deliveryLoadError));
   }
 
   function fillProfile(user, profile) {
@@ -304,6 +308,16 @@ document.addEventListener('DOMContentLoaded', () => {
       updateSession(data.session);
     });
   }
+
+  client?.from('shop_settings').select('delivery_fee').eq('id', 1).single().then(({ data, error }) => {
+    if (error) {
+      console.error('Chargement des frais de livraison :', error);
+      deliveryLoadError = 'Les frais de livraison sont momentanément indisponibles. Rechargez la page pour commander.';
+    } else {
+      deliveryFee = Number(data.delivery_fee);
+    }
+    renderCart();
+  });
 
   window.loadProducts().then(data => {
     products = data;

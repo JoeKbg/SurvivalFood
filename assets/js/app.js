@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', () => {
     '': 'index.html',
     'produit.html': 'produits.html'
   }[pageName] || pageName;
-  const requiresAuth = pageName !== 'compte.html';
+  const requiresAuth = document.body.classList.contains('requires-auth');
   let authGateResolved = false;
   let redirectingToAccount = false;
   const returnTo = `${location.pathname}${location.search}${location.hash}`;
@@ -215,7 +215,95 @@ document.addEventListener('DOMContentLoaded', () => {
     if (form) {
       const status = document.querySelector('#contactMessageStatus');
       const identity = document.querySelector('#contactIdentity');
+      const inbox = document.querySelector('#contactMessageInbox');
+      const inboxStatus = document.querySelector('#contactInboxStatus');
       const client = window.supabaseClient;
+      let inboxChannel = null;
+      let inboxRefreshTimer = 0;
+
+      function escapeContactText(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        })[character]);
+      }
+
+      function renderContactInbox(messages, replies) {
+        if (!messages.length) {
+          inbox.innerHTML = '<p>Aucun message pour le moment.</p>';
+          return;
+        }
+        const repliesByMessage = new Map();
+        replies.forEach(reply => {
+          const thread = repliesByMessage.get(String(reply.message_id)) || [];
+          thread.push(reply);
+          repliesByMessage.set(String(reply.message_id), thread);
+        });
+        inbox.innerHTML = messages.map(message => {
+          const threadReplies = repliesByMessage.get(String(message.id)) || [];
+          const dateValue = value => value ? new Date(value).toLocaleString('fr-CA') : '';
+          const original = `<article class="conversation-message customer"><header><strong>Vous</strong><time>${escapeContactText(dateValue(message.created_at))}</time></header><p>${escapeContactText(message.body).replace(/\n/g, '<br>')}</p></article>`;
+          const answerMarkup = threadReplies.map(reply => `<article class="conversation-message admin"><header><strong>Survival Food</strong><time>${escapeContactText(dateValue(reply.created_at))}</time></header><p>${escapeContactText(reply.body).replace(/\n/g, '<br>')}</p></article>`).join('');
+          return `<article class="account-message-thread"><header class="account-message-heading"><div><h3>${escapeContactText(message.subject || 'Message au service client')}</h3><time>${escapeContactText(dateValue(message.created_at))}</time></div><span class="account-message-state">${threadReplies.length ? 'Réponse reçue' : 'En attente de réponse'}</span></header><div class="account-conversation-messages">${original}${answerMarkup}</div></article>`;
+        }).join('');
+      }
+
+      async function loadContactInbox(userId) {
+        const { data: messages, error: messagesError } = await client
+          .from('messages')
+          .select('id,subject,body,direction,created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false });
+        if (messagesError) throw messagesError;
+        const ids = (messages || []).map(message => message.id);
+        let replies = [];
+        if (ids.length) {
+          const { data, error } = await client
+            .from('admin_message_replies')
+            .select('id,message_id,body,created_at')
+            .in('message_id', ids)
+            .order('created_at');
+          if (error) throw error;
+          replies = data || [];
+        }
+        renderContactInbox(messages || [], replies);
+      }
+
+      function subscribeToContactInbox(userId) {
+        if (inboxChannel) client.removeChannel(inboxChannel);
+        inboxChannel = client.channel(`contact-inbox:${userId}`)
+          .on('postgres_changes', {
+            event: '*',
+            schema: 'public',
+            table: 'messages',
+            filter: `user_id=eq.${userId}`
+          }, refreshContactInbox)
+          .on('postgres_changes', {
+            event: 'INSERT',
+            schema: 'public',
+            table: 'admin_message_replies'
+          }, refreshContactInbox)
+          .subscribe();
+      }
+
+      function refreshContactInbox() {
+        window.clearTimeout(inboxRefreshTimer);
+        inboxRefreshTimer = window.setTimeout(async () => {
+          const { data: userData, error } = await client.auth.getUser();
+          if (!error && userData.user) {
+            try {
+              await loadContactInbox(userData.user.id);
+              inboxStatus.textContent = '';
+            } catch (loadError) {
+              inboxStatus.textContent = loadError.message || 'Impossible d’actualiser vos messages.';
+              inboxStatus.classList.add('is-error');
+            }
+          }
+        }, 250);
+      }
 
       async function loadContactIdentity() {
         if (!client) throw new Error('La connexion à Supabase est indisponible.');
@@ -237,6 +325,9 @@ document.addEventListener('DOMContentLoaded', () => {
         form.elements.email.value = email;
         form.elements.phone.value = profile?.phone || '';
         identity.textContent = `Message envoyé depuis le compte ${email}.`;
+        await loadContactInbox(userData.user.id);
+        subscribeToContactInbox(userData.user.id);
+        inboxStatus.textContent = '';
       }
 
       loadContactIdentity().catch(error => {
@@ -263,25 +354,10 @@ document.addEventListener('DOMContentLoaded', () => {
             throw new Error('Pour autoriser WhatsApp, saisissez un numéro international valide avec le code du pays.');
           }
           const { data, error } = await client.functions.invoke('submit-contact-message', { body: message });
-          if (error) throw error;
+          if (error) throw new Error(await window.getFunctionErrorMessage(error));
           if (!data?.messageId) throw new Error('Le service n’a pas confirmé l’enregistrement du message.');
           form.reset();
-          const deliveryStatus = value => ({
-            sent: 'envoyée',
-            failed: 'échouée',
-            skipped: 'non configurée'
-          }[value] || 'inconnue');
-          status.textContent = [
-            'Votre message est enregistré.',
-            `Notification e-mail : ${deliveryStatus(data.emailStatus)}.`,
-            `WhatsApp : ${deliveryStatus(data.whatsappStatus)}.`,
-            data.emailError,
-            data.whatsappError,
-            data.notificationLogError
-          ].filter(Boolean).join(' ');
-          if (data.emailStatus !== 'sent' || data.whatsappStatus === 'failed' || data.notificationLogError) {
-            status.classList.add('is-error');
-          }
+          status.textContent = 'Votre message est envoyé. Notre réponse apparaîtra ci-dessous.';
           await loadContactIdentity();
         } catch (error) {
           status.textContent = error.message || 'Impossible d’envoyer votre message.';

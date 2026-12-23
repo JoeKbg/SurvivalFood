@@ -227,7 +227,8 @@ Deno.serve(async (request) => {
               language: { code: language },
               components: [{
                 type: "body",
-                parameters: [{ type: "text", text: body.slice(0, 1024) }],
+                // Meta refuse les retours à la ligne et les espaces multiples dans un paramètre de modèle.
+                parameters: [{ type: "text", text: body.replace(/\s+/g, " ").slice(0, 1024) }],
               }],
             },
           }),
