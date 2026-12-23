@@ -182,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (!client) {
     authPanel.hidden = false;
     signInButtons.forEach(button => { button.disabled = true; });
-    setStatus('La connexion Google et Apple sera disponible après la configuration de Supabase.', true);
+    setStatus('La connexion Google sera disponible après la configuration de Supabase.', true);
   } else {
     client.auth.onAuthStateChange((_event, session) => {
       window.setTimeout(() => {

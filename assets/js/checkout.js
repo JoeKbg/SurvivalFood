@@ -294,7 +294,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   if (!client) {
-    setStatus(authStatus, 'La connexion Google et Apple sera disponible après la configuration de Supabase.', true);
+    setStatus(authStatus, 'La connexion Google sera disponible après la configuration de Supabase.', true);
     authPanel.hidden = false;
   } else {
     client.auth.onAuthStateChange((_event, session) => {

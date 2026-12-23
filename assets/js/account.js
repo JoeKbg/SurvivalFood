@@ -106,9 +106,7 @@ document.addEventListener('DOMContentLoaded', () => {
     emailAuthSubmit.textContent = isSignup ? 'Créer mon compte' : 'Se connecter';
     emailAuthForm.querySelector('[name="password"]').autocomplete = isSignup ? 'new-password' : 'current-password';
     document.querySelectorAll('[data-provider-label]').forEach(label => {
-      const provider = label.closest('[data-auth-provider]').dataset.authProvider;
-      const providerName = provider === 'apple' ? 'Apple / iCloud' : 'Google';
-      label.textContent = `${isSignup ? 'Créer un compte' : 'Continuer'} avec ${providerName}`;
+      label.textContent = `${isSignup ? 'Créer un compte' : 'Continuer'} avec Google`;
     });
   }
 
@@ -466,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const { data: userData, error: userError } = await client.auth.getUser();
       if (userError) throw userError;
       if (!userData.user) {
-        showSignedOut('Votre session a expiré. Reconnectez-vous avec Google ou Apple.');
+        showSignedOut('Votre session a expiré. Reconnectez-vous.');
         return;
       }
 
