@@ -74,7 +74,7 @@ if (window.Capacitor?.isNativePlatform()) {
       supabaseClient = client;
       const { data, error } = await client.auth.signInWithOAuth({
         provider,
-        options: { redirectTo: redirectUrl, skipBrowserRedirect: true }
+        options: { redirectTo: redirectUrl, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } }
       });
       if (error) throw error;
       if (!data.url) throw new Error("Supabase n’a pas fourni l’adresse de connexion.");

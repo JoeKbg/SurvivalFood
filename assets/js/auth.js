@@ -16,9 +16,10 @@ window.signInWithOAuth = async ({ client, provider, redirectTo }) => {
     return window.nativeAuth.signIn(client, provider);
   }
 
+  // Sans choix explicite, Google reprend le dernier compte utilisé.
   return client.auth.signInWithOAuth({
     provider,
-    options: { redirectTo }
+    options: { redirectTo, queryParams: { prompt: "select_account" } }
   });
 };
 
