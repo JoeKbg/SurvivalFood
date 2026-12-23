@@ -801,7 +801,7 @@ insert into public.products (id, name, category, price, description, image, stoc
 values
   ('poulet-entier', 'Poulet entier mariné', 'Poulet', 18, 'Poulet entier assaisonné, prêt pour le four, l’airfryer ou le gril.', 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=85', 0, true),
   ('cuisses-poulet', 'Cuisses de poulet marinées', 'Poulet', 12, 'Cuisses de poulet marinées, juteuses et prêtes à cuire.', 'https://images.unsplash.com/photo-1598514982901-ae62764ae75e?auto=format&fit=crop&w=800&q=85', 0, true),
-  ('ailes-poulet', 'Ailes de poulet épicées', 'Kits d''urgence', 10, 'Ailes marinées aux épices relevées, prêtes à cuire.', 'https://images.unsplash.com/photo-1527477396000-e271b5b2b4d9?auto=format&fit=crop&w=800&q=85', 0, true),
+  ('ailes-poulet', 'Ailes de poulet épicées', 'Kits d''urgence', 10, 'Ailes marinées aux épices relevées, prêtes à cuire.', 'https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162daaccd0.jpg', 0, true),
   ('filets-poisson', 'Filets de poisson marinés', 'Poisson', 16, 'Filets sans arêtes, assaisonnés et surgelés.', 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=85', 0, true),
   ('tilapia', 'Tilapia entier assaisonné', 'Poisson', 11, 'Tilapia entier vidé, assaisonné et prêt à cuire.', 'https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=85', 0, true),
   ('cotisse', 'Cotisse marinée (brochettes)', 'Assortiments & grillades', 13, 'Brochettes marinées et surgelées, prêtes pour le gril.', 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=85', 0, true),

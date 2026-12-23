@@ -115,7 +115,6 @@ document.addEventListener('DOMContentLoaded', () => {
     accountAvatar.referrerPolicy = 'no-referrer';
     accountAvatar.addEventListener('error', () => {
       accountAvatar.hidden = true;
-      accountIcon.hidden = false;
     });
     accountButton.append(accountIcon, accountAvatar);
     nav.insertBefore(accountButton, nav.querySelector('.cart-button'));
@@ -140,7 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const icon = accountButton.querySelector('i, svg');
     if (!avatar || !icon) return;
     avatar.hidden = !safeAvatarUrl;
-    icon.hidden = Boolean(safeAvatarUrl);
     if (safeAvatarUrl) {
       if (avatar.src !== safeAvatarUrl) avatar.src = safeAvatarUrl;
     } else if (icon.tagName.toLowerCase() === 'i') {
