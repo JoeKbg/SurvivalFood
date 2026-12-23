@@ -63,7 +63,10 @@ window.loadProducts = async (includeInactive = false) => {
   let query = window.supabaseClient.from('products').select('*').order('name');
   if (!includeInactive) query = query.eq('active', true);
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    console.error('Chargement du catalogue :', error);
+    throw new Error('Le catalogue est momentanément indisponible. Réessayez plus tard.');
+  }
 
   window.PRODUCTS = data;
   return data;

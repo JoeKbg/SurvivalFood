@@ -1,4 +1,4 @@
-import { cp, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
@@ -21,7 +21,13 @@ const pages = [
   "suivi.html",
 ];
 
-await mkdir(output, { recursive: true });
+// Vide les dossiers sans les supprimer : Windows refuse de supprimer un dossier utilisé par un serveur local.
+for (const directory of [output, adminOutput]) {
+  await mkdir(directory, { recursive: true });
+  for (const entry of await readdir(directory)) {
+    await rm(path.join(directory, entry), { recursive: true, force: true });
+  }
+}
 for (const page of pages) {
   await cp(path.join(root, page), path.join(output, page));
 }
@@ -61,7 +67,6 @@ await build({
   outfile: path.join(output, "assets/js/native-auth.js"),
 });
 
-await mkdir(adminOutput, { recursive: true });
 await cp(path.join(root, "assets"), path.join(adminOutput, "assets"), { recursive: true });
 const adminHtml = await readFile(path.join(root, "admin/index.html"), "utf8");
 const standaloneAdminHtml = addNativeAuth(adminHtml, "assets/js/native-auth.js", adminRedirectUrl)

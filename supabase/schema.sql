@@ -74,6 +74,20 @@ alter table public.orders
 alter table public.orders
   add column if not exists tags text[] not null default array[]::text[];
 
+-- stock_restored évite de retirer du stock, à la réactivation, des articles jamais remis en stock.
+alter table public.orders
+  add column if not exists delivery_fee numeric(10, 2) not null default 0 check (delivery_fee >= 0),
+  add column if not exists stock_restored boolean not null default false;
+
+create table if not exists public.shop_settings (
+  id smallint primary key default 1 check (id = 1),
+  delivery_fee numeric(10, 2) not null default 0 check (delivery_fee >= 0)
+);
+
+insert into public.shop_settings (id)
+values (1)
+on conflict (id) do nothing;
+
 create unique index if not exists orders_order_number_key
   on public.orders (order_number);
 
@@ -203,7 +217,7 @@ create table if not exists public.admin_message_settings (
   id smallint primary key default 1 check (id = 1),
   recipient_email text not null default ''
     check (recipient_email = '' or (char_length(recipient_email) <= 254 and recipient_email ~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$')),
-  whatsapp_recipient text not null default ''
+  whatsapp_recipient text not null default '+15149517978'
     check (whatsapp_recipient = '' or whatsapp_recipient ~ '^\+[1-9][0-9]{7,14}$'),
   updated_by uuid references auth.users(id) on delete set null,
   updated_at timestamptz not null default now()
@@ -222,8 +236,17 @@ insert into public.admin_message_settings (id)
 values (1)
 on conflict (id) do nothing;
 
+alter table public.admin_message_settings
+  alter column whatsapp_recipient set default '+15149517978';
+
+update public.admin_message_settings
+set whatsapp_recipient = '+15149517978'
+where id = 1
+  and btrim(whatsapp_recipient) = '';
+
 alter table public.products enable row level security;
 alter table public.admin_users enable row level security;
+alter table public.shop_settings enable row level security;
 alter table public.profiles enable row level security;
 alter table public.orders enable row level security;
 alter table public.order_items enable row level security;
@@ -362,6 +385,54 @@ where not exists (
     and activity.event_type = 'Commande créée'
 );
 
+create or replace function public.sync_order_stock()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_item record;
+begin
+  if new.status = 'Annulée' and old.status <> 'Annulée' then
+    update public.products as product
+    set stock = product.stock + item.quantity
+    from (
+      select product_id, sum(quantity)::integer as quantity
+      from public.order_items
+      where order_id = new.id
+      group by product_id
+    ) as item
+    where product.id = item.product_id;
+    new.stock_restored := true;
+  elsif old.status = 'Annulée' and new.status <> 'Annulée' and old.stock_restored then
+    for v_item in
+      select product_id, min(product_name) as product_name, sum(quantity)::integer as quantity
+      from public.order_items
+      where order_id = new.id
+      group by product_id
+    loop
+      update public.products
+      set stock = stock - v_item.quantity
+      where id = v_item.product_id
+        and stock >= v_item.quantity;
+      if not found then
+        raise exception 'Stock insuffisant pour réactiver la commande : %', v_item.product_name;
+      end if;
+    end loop;
+    new.stock_restored := false;
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.sync_order_stock() from public, anon, authenticated;
+
+drop trigger if exists sync_order_stock on public.orders;
+create trigger sync_order_stock
+  before update of status on public.orders
+  for each row execute function public.sync_order_stock();
+
 create or replace function public.sync_auth_profile()
 returns trigger
 language plpgsql
@@ -386,7 +457,7 @@ begin
   )
   on conflict (id) do update set
     email = excluded.email,
-    full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+    full_name = coalesce(nullif(public.profiles.full_name, ''), excluded.full_name),
     avatar_url = coalesce(nullif(excluded.avatar_url, ''), public.profiles.avatar_url);
   return new;
 end;
@@ -416,7 +487,7 @@ select
 from auth.users
 on conflict (id) do update set
   email = excluded.email,
-  full_name = coalesce(nullif(excluded.full_name, ''), public.profiles.full_name),
+  full_name = coalesce(nullif(public.profiles.full_name, ''), excluded.full_name),
   avatar_url = coalesce(nullif(excluded.avatar_url, ''), public.profiles.avatar_url);
 
 drop policy if exists "Users and admins can view profiles" on public.profiles;
@@ -438,6 +509,17 @@ create policy "Public can view active products"
 drop policy if exists "Admins manage products" on public.products;
 create policy "Admins manage products"
   on public.products for all to authenticated
+  using ((select public.is_admin()))
+  with check ((select public.is_admin()));
+
+drop policy if exists "Public can view shop settings" on public.shop_settings;
+create policy "Public can view shop settings"
+  on public.shop_settings for select
+  using (true);
+
+drop policy if exists "Admins can update shop settings" on public.shop_settings;
+create policy "Admins can update shop settings"
+  on public.shop_settings for update to authenticated
   using ((select public.is_admin()))
   with check ((select public.is_admin()));
 
@@ -583,6 +665,7 @@ declare
   v_price numeric(10, 2);
   v_quantity integer;
   v_total numeric(10, 2) := 0;
+  v_delivery_fee numeric(10, 2);
   v_user_id uuid := (select auth.uid());
 begin
   if v_user_id is null then
@@ -668,7 +751,13 @@ begin
     v_total := v_total + (v_price * v_quantity);
   end loop;
 
-  update public.orders set total = v_total where id = v_order_id;
+  select settings.delivery_fee into strict v_delivery_fee
+  from public.shop_settings as settings
+  where settings.id = 1;
+
+  update public.orders
+  set total = v_total + v_delivery_fee, delivery_fee = v_delivery_fee
+  where id = v_order_id;
   return v_reference_prefix || '-' || case
     when char_length(v_order_number::text) < 6 then lpad(v_order_number::text, 6, '0')
     else v_order_number::text
@@ -683,10 +772,11 @@ revoke all on public.products, public.admin_users, public.orders, public.order_i
   public.order_messages, public.order_activity, public.messages, public.admin_message_replies,
   public.admin_message_settings, public.admin_message_notifications
   from anon, authenticated;
-revoke all on public.order_tags from anon, authenticated;
+revoke all on public.order_tags, public.shop_settings from anon, authenticated;
 revoke all on public.profiles from anon, authenticated;
 
-grant select on public.products to anon, authenticated;
+grant select on public.products, public.shop_settings to anon, authenticated;
+grant update (delivery_fee) on public.shop_settings to authenticated;
 grant select, insert, update, delete on public.products to authenticated;
 grant select on public.orders, public.order_items, public.order_messages, public.order_activity,
   public.messages, public.admin_users, public.profiles to authenticated;

@@ -16,12 +16,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.querySelector('#accountSetup');
   const historyStatus = document.querySelector('#historyStatus');
   const historyBox = document.querySelector('#orderHistory');
-  const messageInbox = document.querySelector('#accountMessages');
-  const messageInboxStatus = document.querySelector('#messageInboxStatus');
   let activeUserId = '';
   let currentOrders = [];
-  let inboxChannel = null;
-  let inboxRefreshTimer = 0;
   let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
     || new URLSearchParams(location.search).get('recovery') === '1'
     || window.nativeAuthRecoveryRequested === true;
@@ -78,16 +74,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function showSignedOut(message = '') {
     activeUserId = '';
-    if (inboxChannel) {
-      client?.removeChannel(inboxChannel);
-      inboxChannel = null;
-    }
     passwordRecoveryPanel.hidden = true;
     signedOutPanel.hidden = false;
     signedInPanel.hidden = true;
     if (!message) {
       const authReason = new URLSearchParams(location.search).get('auth');
-      if (authReason === 'required') message = 'Connectez-vous pour accéder à Survival Food.';
+      if (authReason === 'required') message = 'Connectez-vous ou créez un compte pour continuer.';
       else if (authReason === 'error') message = 'Impossible de vérifier votre session. Réessayez de vous connecter.';
     }
     setStatus(status, message, Boolean(message));
@@ -161,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <p>${escape(shippingAddress)}</p>
         <p>${escape(order.customer?.phone || '')} · ${escape(order.customer?.email || '')}</p>
         <ul>${items || '<li>Aucun article détaillé</li>'}</ul>
+        <p>Livraison : ${money(order.delivery_fee)}</p>
         ${renderConversation(order, messages)}
       </details>`;
     };
@@ -178,88 +171,6 @@ document.addEventListener('DOMContentLoaded', () => {
         ? `<section class="account-order-group"><h3>Historique des commandes</h3>${completedOrders.map(renderOrder).join('')}</section>`
         : ''
     ].filter(Boolean).join('');
-  }
-
-  function renderMessageInbox(messages, replies) {
-    if (!messages.length) {
-      messageInbox.innerHTML = '<p>Aucun message pour le moment. <a href="contact.html">Écrivez-nous</a> pour contacter notre équipe.</p>';
-      return;
-    }
-    const repliesByMessage = new Map();
-    replies.forEach(reply => {
-      const thread = repliesByMessage.get(String(reply.message_id)) || [];
-      thread.push(reply);
-      repliesByMessage.set(String(reply.message_id), thread);
-    });
-    messageInbox.innerHTML = messages.map(message => {
-      const threadReplies = repliesByMessage.get(String(message.id)) || [];
-      const originalRole = message.direction === 'outbound' ? 'admin' : 'customer';
-      const originalName = originalRole === 'admin' ? 'Survival Food' : 'Vous';
-      const original = `<article class="conversation-message ${originalRole}">
-        <header><strong>${originalName}</strong><time>${escape(date(message.created_at))}</time></header>
-        <p>${escape(message.body).replace(/\n/g, '<br>')}</p>
-      </article>`;
-      const replyMarkup = threadReplies.map(reply => `<article class="conversation-message admin">
-        <header><strong>Survival Food</strong><time>${escape(date(reply.created_at))}</time></header>
-        <p>${escape(reply.body).replace(/\n/g, '<br>')}</p>
-      </article>`).join('');
-      const state = threadReplies.length ? 'Réponse reçue' : 'En attente de réponse';
-      return `<article class="account-message-thread">
-        <header class="account-message-heading"><div><h3>${escape(message.subject || 'Message au service client')}</h3>
-          <time>${escape(date(message.created_at))}</time></div><span class="account-message-state">${state}</span></header>
-        <div class="account-conversation-messages">${original}${replyMarkup || '<p class="conversation-empty">Notre équipe vous répondra ici.</p>'}</div>
-      </article>`;
-    }).join('');
-  }
-
-  async function loadMessageInbox(userId) {
-    const { data: messages, error: messagesError } = await client.from('messages')
-      .select('id,name,email,subject,body,direction,created_at')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false });
-    if (messagesError) throw messagesError;
-    const messageIds = (messages || []).map(message => message.id);
-    let replies = [];
-    if (messageIds.length) {
-      const { data, error } = await client.from('admin_message_replies')
-        .select('id,message_id,body,created_at')
-        .in('message_id', messageIds)
-        .order('created_at');
-      if (error) throw error;
-      replies = data || [];
-    }
-    renderMessageInbox(messages || [], replies);
-  }
-
-  function subscribeToMessageInbox(userId) {
-    if (inboxChannel) client.removeChannel(inboxChannel);
-    inboxChannel = client.channel(`customer-inbox:${userId}`)
-      .on('postgres_changes', {
-        event: '*',
-        schema: 'public',
-        table: 'messages',
-        filter: `user_id=eq.${userId}`
-      }, refreshMessageInbox)
-      .on('postgres_changes', {
-        event: 'INSERT',
-        schema: 'public',
-        table: 'admin_message_replies'
-      }, refreshMessageInbox)
-      .subscribe(state => {
-        if (state === 'CHANNEL_ERROR' || state === 'TIMED_OUT') {
-          setStatus(messageInboxStatus, 'La messagerie instantanée est indisponible. Rechargez la page pour actualiser.', true);
-        }
-      });
-  }
-
-  function refreshMessageInbox() {
-    window.clearTimeout(inboxRefreshTimer);
-    inboxRefreshTimer = window.setTimeout(() => {
-      if (!activeUserId) return;
-      loadMessageInbox(activeUserId).catch(error => {
-        setStatus(messageInboxStatus, error.message || 'Impossible d’actualiser vos messages.', true);
-      });
-    }, 250);
   }
 
   function getReturnDestination() {
@@ -373,13 +284,6 @@ document.addEventListener('DOMContentLoaded', () => {
       orderMessages = conversation || [];
     }
     renderOrders(ownedOrders, orderMessages);
-    try {
-      await loadMessageInbox(user.id);
-      setStatus(messageInboxStatus, '');
-      subscribeToMessageInbox(user.id);
-    } catch (error) {
-      setStatus(messageInboxStatus, error.message || 'Impossible de charger vos messages.', true);
-    }
     setStatus(historyStatus, '');
     returnAfterSignIn(profileComplete);
   }

@@ -6,6 +6,8 @@ on:
     paths:
       - "apps/**"
       - "assets/**"
+      - "admin/**"
+      - "*.html"
       - "capacitor.config.json"
       - "package.json"
       - "package-lock.json"

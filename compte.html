@@ -9,9 +9,10 @@
   <meta name="apple-mobile-web-app-title" content="Survival Food">
   <title>Mon compte | Survival Food</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/login.css">
   <link rel="stylesheet" href="assets/css/admin-messages.css">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" integrity="sha384-DsXFqEUf3HnCU8om0zbXN58DxV7Bo8/z7AbHBGd2XxkeNpdLrygNiGFr/03W0Xmt" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
   <script src="assets/js/supabase-config.js" defer></script>
   <script src="assets/js/supabase-client.js" defer></script>
   <script src="assets/js/auth.js" defer></script>
@@ -27,8 +28,9 @@
   </nav></header>
   <main><section class="section"><div class="container">
     <header class="section-title"><p>Espace client</p><h1>Mon compte</h1></header>
-    <section class="card account-panel" id="signedOutPanel">
-      <h2>Votre compte Survival Food</h2>
+    <section class="card account-panel login-card account-entry" id="signedOutPanel">
+      <a class="login-brand" href="index.html"><span class="login-brand-mark" aria-hidden="true">SF</span><span>Survival Food<small>Aliments d’urgence prêts à cuire</small></span></a>
+      <h1>Bienvenue</h1>
       <p>Connectez-vous ou créez un compte pour enregistrer vos coordonnées et retrouver vos commandes.</p>
       <div class="account-auth-modes" role="group" aria-label="Mode d’accès au compte">
         <button class="btn outline active" type="button" data-auth-mode="signin" aria-pressed="true">Se connecter</button>
@@ -111,11 +113,6 @@
         <p class="form-status" id="phoneStatus" role="status" aria-live="polite"></p>
       </form>
       <article class="card account-orders"><h2>Mes commandes</h2><div id="orderHistory"><p>Chargement…</p></div></article>
-      <article class="card account-inbox">
-        <div class="account-inbox-heading"><div><h2>Mes messages</h2><p>Retrouvez vos échanges avec Survival Food.</p></div><a class="btn outline" href="contact.html">Écrivez-nous</a></div>
-        <div id="accountMessages"><p>Chargement…</p></div>
-        <p class="form-status" id="messageInboxStatus" role="status" aria-live="polite"></p>
-      </article>
       <p class="form-status" id="historyStatus" role="status" aria-live="polite"></p>
     </section>
   </div></section></main>

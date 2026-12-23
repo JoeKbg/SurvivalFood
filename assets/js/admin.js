@@ -6,6 +6,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const setupNotice = document.querySelector('#setupNotice');
   const adminStatus = document.querySelector('#adminStatus');
   const productForm = document.querySelector('#productForm');
+  const deliveryForm = document.querySelector('#deliveryForm');
   const productImageBucket = 'product-images';
   const productImageMaxSize = 10 * 1024 * 1024;
   const productImageExtensions = new Map([
@@ -111,7 +112,8 @@ document.addEventListener('DOMContentLoaded', () => {
       client.from('order_tags').select('order_id,tag'),
       client.from('admin_message_replies').select('*').order('created_at'),
       client.from('admin_message_settings').select('*').eq('id', 1).maybeSingle(),
-      client.from('admin_message_notifications').select('*')
+      client.from('admin_message_notifications').select('*'),
+      client.from('shop_settings').select('delivery_fee').eq('id', 1).single()
     ]);
     const failed = results.slice(0, 5).find(result => result.error);
     if (failed) throw failed.error;
@@ -133,6 +135,10 @@ document.addEventListener('DOMContentLoaded', () => {
     messageNotificationsError = results[8].error;
     messageNotifications = results[8].data || [];
     renderAdminMessageSettings();
+    const deliveryError = results[9].error;
+    const deliveryInput = deliveryForm.elements.delivery_fee;
+    // Une actualisation automatique ne doit pas effacer le montant en cours de saisie.
+    if (!deliveryError && document.activeElement !== deliveryInput) deliveryInput.value = results[9].data.delivery_fee;
     const tagsByOrder = new Map();
     if (!orderTagsError) {
       (results[5].data || []).forEach(({ order_id: orderId, tag }) => {
@@ -146,6 +152,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     renderAll();
     const migrationErrors = [
+      deliveryError && `Frais de livraison : ${deliveryError.message}`,
       orderTagsError && `Balises : ${orderTagsError.message}`,
       messageRepliesError && `Réponses aux messages : ${messageRepliesError.message}`,
       messageSettingsError && `Paramètres des messages : ${messageSettingsError.message}`,
@@ -417,7 +424,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </form>
       </section>
       <section class="admin-order-info-section"><h3>Informations de livraison</h3><dl class="admin-order-customer">${fields.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(value || '—')}</dd></div>`).join('')}</dl></section>
-      <section class="admin-order-info-section"><h3>Articles commandés</h3><div class="table-wrap"><table><thead><tr><th>Article</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>${itemRows || '<tr><td colspan="4">Aucun article détaillé.</td></tr>'}</tbody></table></div><p class="admin-order-total">Total de la commande <strong>${money(order.total)}</strong></p></section>`;
+      <section class="admin-order-info-section"><h3>Articles commandés</h3><div class="table-wrap"><table><thead><tr><th>Article</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>${itemRows || '<tr><td colspan="4">Aucun article détaillé.</td></tr>'}</tbody></table></div><p>Livraison : ${money(order.delivery_fee)}</p><p class="admin-order-total">Total de la commande <strong>${money(order.total)}</strong></p></section>`;
     renderOrderTags(order);
     document.querySelector('#orderActivity').innerHTML = `<ol class="admin-activity-list">${activityItems}</ol>`;
   }
@@ -437,7 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
       control.disabled = Boolean(orderTagsError);
     });
     setStatus(document.querySelector('#orderTagsStatus'), orderTagsError
-      ? 'Exécutez supabase/order-management.sql pour activer les balises.'
+      ? 'Exécutez supabase/schema.sql pour activer les balises.'
       : '', Boolean(orderTagsError));
   }
 
@@ -557,6 +564,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <thead><tr><th>Article</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead>
           <tbody>${items || '<tr><td colspan="4">Aucun détail d’article enregistré.</td></tr>'}</tbody>
         </table>
+        <div class="invoice-total"><span>Livraison&nbsp;&nbsp;</span><span>${money(order.delivery_fee)}</span></div>
         <div class="invoice-total"><span>Total&nbsp;&nbsp;</span><span>${money(order.total)}</span></div>
         <p class="invoice-status">Paiement : ${escape(order.payment_status)} · Commande : ${escape(order.status)}</p>
         <script>window.addEventListener('load', () => window.print());</script>
@@ -656,7 +664,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('#adminMessageSettingsForm');
     if (!form) return;
     form.elements.recipient_email.value = messageSettings?.recipient_email || '';
-    form.elements.whatsapp_recipient.value = messageSettings?.whatsapp_recipient || '';
+    form.elements.whatsapp_recipient.value = messageSettings?.whatsapp_recipient || '+15149517978';
     const status = document.querySelector('#adminMessageSettingsStatus');
     if (messageSettingsError) {
       setStatus(status, 'Exécutez supabase/admin-messages.sql pour activer ces paramètres.', true);
@@ -1136,7 +1144,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const exportOrders = selectedOrderIds.size
       ? orders.filter(order => selectedOrderIds.has(order.id))
       : getVisibleOrders();
-    const columns = ['Référence', 'Destinataire', 'Courriel destinataire', 'Compte client', 'Téléphone', 'Adresse', 'Ville', 'Province', 'Code postal', 'Pays', 'Date', 'Total', 'Paiement', 'État', 'Balises', 'Articles'];
+    const columns = ['Référence', 'Destinataire', 'Courriel destinataire', 'Compte client', 'Téléphone', 'Adresse', 'Ville', 'Province', 'Code postal', 'Pays', 'Date', 'Livraison', 'Total', 'Paiement', 'État', 'Balises', 'Articles'];
     const csvCell = value => {
       let text = String(value ?? '');
       if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
@@ -1150,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', () => {
         profiles.find(profile => profile.id === order.user_id)?.email || customer.accountEmail,
         customer.phone,
         customer.address, customer.city, customer.province, customer.postal, customer.country, order.created_at,
-        order.total, order.payment_status, order.status, (order.tags || []).join('; '), items
+        order.delivery_fee, order.total, order.payment_status, order.status, (order.tags || []).join('; '), items
       ].map(csvCell);
     });
     const csv = `\uFEFF${[columns.map(csvCell), ...rows].map(row => row.join(';')).join('\r\n')}`;
@@ -1162,6 +1170,25 @@ document.addEventListener('DOMContentLoaded', () => {
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+
+  deliveryForm.addEventListener('submit', async event => {
+    event.preventDefault();
+    const status = document.querySelector('#deliveryStatus');
+    const button = deliveryForm.querySelector('button');
+    button.disabled = true;
+    setStatus(status, '');
+    try {
+      const { data, error } = await client.from('shop_settings')
+        .update({ delivery_fee: Number(deliveryForm.elements.delivery_fee.value) })
+        .eq('id', 1).select('delivery_fee').single();
+      if (error) throw error;
+      setStatus(status, `Frais de livraison enregistrés : ${money(data.delivery_fee)}.`);
+    } catch (error) {
+      setStatus(status, error.message || 'Impossible d’enregistrer les frais de livraison.', true);
+    } finally {
+      button.disabled = false;
+    }
   });
 
   document.querySelector('#newProductButton').addEventListener('click', () => {
@@ -1301,6 +1328,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (error) throw error;
         await loadData();
       } catch (error) {
+        renderProducts();
         setStatus(adminStatus, error.message || 'Impossible de modifier la visibilité.', true);
       }
     }
@@ -1315,6 +1343,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (error) throw error;
       await loadData();
     } catch (error) {
+      renderOrders();
       setStatus(adminStatus, error.message || 'Impossible de modifier la commande.', true);
     }
   });
@@ -1330,6 +1359,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (error) throw error;
       await loadData();
     } catch (error) {
+      renderOrders();
       setStatus(adminStatus, error.message || 'Impossible de modifier le paiement.', true);
     }
   });
@@ -1426,7 +1456,7 @@ document.addEventListener('DOMContentLoaded', () => {
         attachments
       };
       const { data, error } = await client.functions.invoke('send-admin-message', { body: payload });
-      if (error) throw error;
+      if (error) throw new Error(await window.getFunctionErrorMessage(error));
       if (!data?.messageId) throw new Error('Le service n’a pas confirmé le message envoyé.');
       await loadData();
       await openAdminMessage(String(data.messageId));

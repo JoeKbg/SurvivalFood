@@ -1,0 +1,88 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { PGlite } from "@electric-sql/pglite";
+import { pgcrypto } from "@electric-sql/pglite/contrib/pgcrypto";
+
+const sql = file => readFileSync(new URL(`../supabase/${file}`, import.meta.url), "utf8");
+const admin = "00000000-0000-0000-0000-00000000000a";
+const client = "00000000-0000-0000-0000-00000000000c";
+const customer = {
+  firstName: "Ana", lastName: "Roy", email: "ana@example.com", phone: "+14505550123",
+  address: "1 rue X", city: "Longueuil", province: "QC", postal: "J4K 2T5", country: "Canada",
+};
+
+test("commande, livraison et stock", async t => {
+  const db = await PGlite.create({ extensions: { pgcrypto } });
+  t.after(() => db.close());
+  // Le strict minimum de ce que Supabase fournit autour du schéma public.
+  await db.exec(`
+    create role anon; create role authenticated; create role service_role;
+    create schema auth;
+    create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
+    grant usage on schema auth to anon, authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+  `);
+  // Deux passages : les scripts doivent rester réexécutables sur une base existante.
+  for (let pass = 0; pass < 2; pass++) {
+    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql"]) {
+      await db.exec(sql(file));
+    }
+  }
+  await db.query("insert into auth.users values ($1, 'admin@example.com', '{}'), ($2, 'ana@example.com', $3)", [admin, client, {
+    full_name: "Ana Roy", phone: customer.phone, address: customer.address, city: customer.city, province: "QC", postal_code: customer.postal,
+  }]);
+  await db.query("insert into admin_users (user_id) values ($1)", [admin]);
+  await db.exec("update products set stock = 10 where id in ('tilapia', 'cotisse')");
+
+  const as = async (role, uid, query, params) => {
+    await db.exec(`set test.uid = '${uid}'; set role ${role}`);
+    try { return (await db.query(query, params)).rows; } finally { await db.exec("reset role"); }
+  };
+  const setFee = (uid, fee) => as("authenticated", uid, "update shop_settings set delivery_fee = $1 where id = 1 returning delivery_fee", [fee]);
+  const setStatus = status => as("authenticated", admin, "update orders set status = $1", [status]);
+  const stock = async id => (await db.query("select stock from products where id = $1", [id])).rows[0].stock;
+  const place = items => as("authenticated", client, "select place_order($1, $2) as reference", [customer, JSON.stringify(items)]);
+
+  assert.equal((await setFee(client, 0)).length, 0, "un client ne peut pas changer les frais");
+  await assert.rejects(setFee(admin, -1));
+  assert.equal((await setFee(admin, 7.5)).length, 1);
+  assert.equal((await as("anon", "", "select delivery_fee from shop_settings"))[0].delivery_fee, "7.50");
+
+  // Le même article sur deux lignes doit être compté en entier.
+  const [{ reference }] = await place([{ id: "tilapia", quantity: 2 }, { id: "tilapia", quantity: 1 }, { id: "cotisse", quantity: 1 }]);
+  assert.equal(reference, "SF-CA-000001");
+  const [order] = (await db.query("select total, delivery_fee from orders")).rows;
+  assert.deepEqual(order, { total: "53.50", delivery_fee: "7.50" }); // 3 × 11 + 13 + 7,50
+  assert.equal(await stock("tilapia"), 7);
+
+  await setFee(admin, 20);
+  await setStatus("Annulée");
+  await setStatus("Annulée");
+  assert.equal(await stock("tilapia"), 10, "une seule remise en stock");
+  assert.equal(await stock("cotisse"), 10);
+  await setStatus("En préparation");
+  assert.equal(await stock("tilapia"), 7);
+  assert.equal((await db.query("select total from orders")).rows[0].total, "53.50", "le nouveau tarif ne change pas une ancienne commande");
+
+  await setStatus("Annulée");
+  await db.exec("update products set stock = 1 where id = 'tilapia'");
+  await assert.rejects(setStatus("En attente"), /Stock insuffisant/);
+  assert.equal(await stock("cotisse"), 10, "aucun retrait partiel");
+
+  // Commande annulée avant cette mise à jour : son stock n’avait jamais été remis.
+  await db.exec("update orders set stock_restored = false");
+  await setStatus("En attente");
+  assert.equal(await stock("tilapia"), 1);
+
+  // admin-messages.sql ne doit pas affaiblir la validation du profil.
+  await db.query("update profiles set full_name = 'Nom choisi' where id = $1", [client]);
+  await db.exec(sql("schema.sql"));
+  await db.query("update auth.users set raw_user_meta_data = raw_user_meta_data || '{\"full_name\":\"Nom Google\"}' where id = $1", [client]);
+  assert.equal((await db.query("select full_name from profiles where id = $1", [client])).rows[0].full_name, "Nom choisi", "le nom choisi par le client est conservé");
+
+  await db.query("update profiles set address = '' where id = $1", [client]);
+  await assert.rejects(place([{ id: "cotisse", quantity: 1 }]), /adresse canadienne/);
+});
