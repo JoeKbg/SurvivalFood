@@ -27,7 +27,7 @@ test("commande, livraison et stock", async t => {
   `);
   // Deux passages : les scripts doivent rester réexécutables sur une base existante.
   for (let pass = 0; pass < 2; pass++) {
-    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql", "product-photos.sql", "payment-methods.sql"]) {
+    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql", "product-photos.sql", "payment-methods.sql", "customer-cancel.sql"]) {
       await db.exec(sql(file));
     }
   }
@@ -96,6 +96,28 @@ test("commande, livraison et stock", async t => {
   await db.exec("update orders set stock_restored = false");
   await setStatus("En attente");
   assert.equal(await stock("tilapia"), 1);
+
+  // Annulation et suppression par le client
+  await db.exec("update products set stock = 10 where id = 'tilapia'");
+  await place([{ id: "tilapia", quantity: 4 }]);
+  const { rows: [{ id: second }] } = await db.query("select id from orders order by order_number desc limit 1");
+  const call = (uid, name, role = "authenticated") => as(role, uid, `select ${name}($1)`, [second]);
+  assert.equal(await stock("tilapia"), 6);
+  await assert.rejects(call("", "cancel_my_order", "anon"), /permission denied/);
+  await assert.rejects(call(admin, "cancel_my_order"), /ne peut plus/, "seul le client de la commande annule");
+  await assert.rejects(call(client, "hide_my_order"), /annulée/, "une commande en cours reste visible");
+  for (const change of ["status = 'En préparation'", "payment_status = 'Payée'"]) {
+    await db.query(`update orders set ${change} where id = $1`, [second]);
+    await assert.rejects(call(client, "cancel_my_order"), /ne peut plus/);
+    await db.query("update orders set status = 'En attente', payment_status = 'À payer' where id = $1", [second]);
+  }
+  await call(client, "cancel_my_order");
+  assert.equal(await stock("tilapia"), 10);
+  await assert.rejects(call(client, "cancel_my_order"), /ne peut plus/, "pas de double remise en stock");
+  assert.equal(await stock("tilapia"), 10);
+  await assert.rejects(call(admin, "hide_my_order"), /annulée/);
+  await call(client, "hide_my_order");
+  assert.deepEqual((await as("authenticated", admin, "select status, hidden_by_customer from orders where id = $1", [second]))[0], { status: "Annulée", hidden_by_customer: true });
 
   // admin-messages.sql ne doit pas affaiblir la validation du profil.
   await db.query("update profiles set full_name = 'Nom choisi' where id = $1", [client]);
