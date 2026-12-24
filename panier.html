@@ -26,7 +26,6 @@
     <section class="section cart-checkout-section">
       <div class="container">
         <header class="section-title">
-          <p>Votre commande</p>
           <h1>Mon panier</h1>
         </header>
 
@@ -36,10 +35,15 @@
               <h2>Articles sélectionnés</h2>
               <div class="cart-panel-actions">
                 <a href="produits.html">Continuer mes achats</a>
-                <a href="suivi.html">Suivre une commande</a>
+                <a href="compte.html#commandes">Suivre mes commandes</a>
               </div>
             </header>
             <div id="cartLines" class="cart-lines" aria-live="polite"></div>
+            <div class="cart-checkout-total" aria-live="polite">
+              <div><span>Sous-total</span><strong id="cartSubtotal">0,00 $</strong></div>
+              <div><span>Livraison</span><strong id="cartDelivery">—</strong></div>
+              <div class="cart-checkout-total-final"><span>Total</span><strong id="cartTotal">0,00 $</strong></div>
+            </div>
             <p id="cartStatus" class="form-status" role="status" aria-live="polite"></p>
           </section>
 
@@ -82,11 +86,6 @@
               <p id="orderStatus" class="form-status" role="status" aria-live="polite"></p>
             </form>
 
-            <div class="cart-checkout-total" aria-live="polite">
-              <div><span>Sous-total</span><strong id="cartSubtotal">0,00 $</strong></div>
-              <div><span>Livraison</span><strong id="cartDelivery">—</strong></div>
-              <div class="cart-checkout-total-final"><span>Total</span><strong id="cartTotal">0,00 $</strong></div>
-            </div>
             <p class="checkout-note checkout-payment-note">Le paiement sera organisé après la confirmation de votre commande.</p>
           </aside>
         </div>
@@ -96,12 +95,12 @@
 
   <footer class="site-footer">
     <div class="shell footer-grid">
-      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
+      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Aliments surgelés prêts à cuire : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
       <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
-      <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
+      <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="contact.html">Nous contacter</a></nav>
       <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande en quelques étapes.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>
     </div>
-    <div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div>
+    <div class="footer-bottom"><div class="shell">© 2026 Survival Food, Longueuil</div></div>
   </footer>
 
   <dialog id="orderSuccessDialog" class="order-success-dialog" aria-labelledby="orderSuccessHeading">
@@ -113,7 +112,7 @@
       <p>Votre numéro de commande est <strong id="confirmedOrderNumber"></strong>.</p>
       <div class="order-success-actions">
         <a class="btn primary" href="produits.html">Faire une autre commande</a>
-        <a class="btn ghost-dark" id="trackConfirmedOrder" href="suivi.html">Suivre ma commande</a>
+        <a class="btn ghost-dark" id="trackConfirmedOrder" href="compte.html#commandes">Suivre ma commande</a>
       </div>
     </div>
   </dialog>

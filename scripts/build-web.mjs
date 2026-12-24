@@ -72,7 +72,8 @@ const adminHtml = await readFile(path.join(root, "admin/index.html"), "utf8");
 const standaloneAdminHtml = addNativeAuth(adminHtml, "assets/js/native-auth.js", adminRedirectUrl)
   .replace('  <link rel="manifest" href="../manifest.webmanifest">\n', "")
   .replaceAll("../assets/", "assets/")
-  .replaceAll("../index.html", "https://joekbg.github.io/SurvivalFood/");
+  .replaceAll("../index.html", "https://joekbg.github.io/SurvivalFood/")
+  .replaceAll("../compte.html", "https://joekbg.github.io/SurvivalFood/compte.html");
 await writeFile(path.join(adminOutput, "index.html"), standaloneAdminHtml);
 await cp(
   path.join(output, "assets/js/native-auth.js"),

@@ -20,9 +20,9 @@ function loadServiceWorker(fetch) {
       ),
     },
   });
-  return async (url, mode = "cors") => {
+  return async (url, mode = "cors", headers = {}) => {
     let result;
-    handlers.fetch({ request: { url, mode, method: "GET" }, respondWith: value => { result = value; }, waitUntil() {} });
+    handlers.fetch({ request: { url, mode, method: "GET", headers: new Headers(headers) }, respondWith: value => { result = value; }, waitUntil() {} });
     return result;
   };
 }
@@ -30,6 +30,9 @@ function loadServiceWorker(fetch) {
 test("le service worker sert la version en ligne, puis le cache hors connexion", async () => {
   const online = { ok: true, clone: () => "copie" };
   assert.equal(await loadServiceWorker(async () => online)("https://sf.test/produit.html"), online);
+
+  // La lecture par morceaux d’une vidéo est laissée au navigateur
+  assert.equal(await loadServiceWorker(async () => online)("https://sf.test/video.mp4", "no-cors", { Range: "bytes=0-" }), undefined);
 
   const offline = loadServiceWorker(async () => { throw new Error("hors ligne"); });
   assert.equal(await offline("https://sf.test/produit.html?id=tilapia", "navigate"), "produit");
@@ -57,7 +60,17 @@ test("le message d’une fonction Edge est lu dans sa réponse", async () => {
   assert.equal(await message({ message: "non-2xx", context: { json: async () => { throw new Error("vide"); } } }), "non-2xx");
 });
 
-test("seuls le panier, le suivi et les messages exigent un compte", () => {
+test("seuls le panier et les messages exigent un compte", () => {
   const gated = readdirSync(root).filter(file => file.endsWith(".html") && /<body[^>]*\brequires-auth\b/.test(read(file)));
-  assert.deepEqual(gated.sort(), ["contact.html", "panier.html", "suivi.html"]);
+  assert.deepEqual(gated.sort(), ["contact.html", "panier.html"]);
+});
+
+test("chaque article a trois photos présentes dans le projet", () => {
+  const window = {};
+  vm.runInNewContext(read("assets/js/products.js"), { window });
+  for (const product of window.PRODUCTS) {
+    for (const photo of [product.image, product.image_2, product.image_bag]) {
+      assert.ok(readFileSync(new URL(photo.replace("https://joekbg.github.io/SurvivalFood/", ""), root)).length, photo);
+    }
+  }
 });

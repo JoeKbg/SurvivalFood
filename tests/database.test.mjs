@@ -27,7 +27,7 @@ test("commande, livraison et stock", async t => {
   `);
   // Deux passages : les scripts doivent rester réexécutables sur une base existante.
   for (let pass = 0; pass < 2; pass++) {
-    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql"]) {
+    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql", "product-photos.sql"]) {
       await db.exec(sql(file));
     }
   }
@@ -35,6 +35,8 @@ test("commande, livraison et stock", async t => {
     full_name: "Ana Roy", phone: customer.phone, address: customer.address, city: customer.city, province: "QC", postal_code: customer.postal,
   }]);
   await db.query("insert into admin_users (user_id) values ($1)", [admin]);
+  const { rows: [photos] } = await db.query("select count(*)::int as n from products where image like '%-1.jpg' and image_2 like '%-2.jpg' and image_bag like '%-3.jpg' and category <> 'Kits d''urgence'");
+  assert.equal(photos.n, 7);
   await db.exec("update products set stock = 10 where id in ('tilapia', 'cotisse')");
 
   const as = async (role, uid, query, params) => {

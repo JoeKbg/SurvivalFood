@@ -5,7 +5,9 @@ window.PRODUCTS = [
     "category": "Poulet",
     "price": 18,
     "description": "Poulet entier assaisonné, prêt pour le four, l’airfryer ou le gril.",
-    "image": "https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=85"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/poulet-entier-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/poulet-entier-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/poulet-entier-3.jpg"
   },
   {
     "id": "cuisses-poulet",
@@ -13,15 +15,19 @@ window.PRODUCTS = [
     "category": "Poulet",
     "price": 12,
     "description": "Cuisses de poulet marinées, juteuses et prêtes à cuire.",
-    "image": "https://images.unsplash.com/photo-1598514982901-ae62764ae75e?auto=format&fit=crop&w=800&q=85"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/cuisses-poulet-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/cuisses-poulet-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/cuisses-poulet-3.jpg"
   },
   {
     "id": "ailes-poulet",
     "name": "Ailes de poulet épicées",
-    "category": "Kits d'urgence",
+    "category": "Poulet",
     "price": 10,
     "description": "Ailes marinées aux épices relevées, prêtes à cuire.",
-    "image": "https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162daaccd0.jpg"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/ailes-poulet-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/ailes-poulet-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/ailes-poulet-3.jpg"
   },
   {
     "id": "filets-poisson",
@@ -29,7 +35,9 @@ window.PRODUCTS = [
     "category": "Poisson",
     "price": 16,
     "description": "Filets sans arêtes, assaisonnés et surgelés.",
-    "image": "https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=85"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/filets-poisson-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/filets-poisson-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/filets-poisson-3.jpg"
   },
   {
     "id": "tilapia",
@@ -37,7 +45,9 @@ window.PRODUCTS = [
     "category": "Poisson",
     "price": 11,
     "description": "Tilapia entier vidé, assaisonné et prêt à cuire.",
-    "image": "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=85"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/tilapia-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/tilapia-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/tilapia-3.jpg"
   },
   {
     "id": "cotisse",
@@ -45,7 +55,9 @@ window.PRODUCTS = [
     "category": "Assortiments & grillades",
     "price": 13,
     "description": "Brochettes marinées et surgelées, prêtes pour le gril.",
-    "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=85"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/cotisse-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/cotisse-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/cotisse-3.jpg"
   },
   {
     "id": "plateau-mixte",
@@ -53,7 +65,9 @@ window.PRODUCTS = [
     "category": "Assortiments & grillades",
     "price": 32,
     "description": "Poulet mariné, cotisse et poisson, prêts à griller.",
-    "image": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=85"
+    "image": "https://joekbg.github.io/SurvivalFood/assets/images/products/plateau-mixte-1.jpg",
+    "image_2": "https://joekbg.github.io/SurvivalFood/assets/images/products/plateau-mixte-2.jpg",
+    "image_bag": "https://joekbg.github.io/SurvivalFood/assets/images/products/plateau-mixte-3.jpg"
   }
 ];
 

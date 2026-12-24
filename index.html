@@ -33,14 +33,19 @@
 
   <main id="contenu">
     <section class="hero">
-      <div class="hero-bg"></div>
-      <div class="shell hero-inner">
-        <span class="pill">Food d'urgence · prêt à cuire</span>
+      <video class="hero-video" id="heroVideo" poster="assets/video/quatre-etapes.jpg" muted loop playsinline preload="metadata" aria-label="Des mains ferment un sachet de poulet mariné, le mettent à décongeler, retournent les ailes sur le gril, puis servent l’assiette.">
+        <source src="assets/video/quatre-etapes.mp4" type="video/mp4">
+      </video>
+      <div class="hero-inner">
         <h1>Des aliments d'urgence surgelés, déjà épicés et prêts pour le feu.</h1>
-        <p class="hero-description">Poulet, cuisses, cotisse en brochettes, poisson et poisson salé à la congolaise : chaque sachet est déjà assaisonné et surgelé. Il suffit de le décongeler, puis de le cuire au four, à l’airfryer ou sur le gril. C’est prêt !</p>
-        <div class="hero-actions"><a class="btn primary" href="produits.html?category=Kits d'urgence">Composer mon kit d'urgence</a></div>
-        <ul class="hero-points"><li><i class="fa-solid fa-snowflake"></i>Surgelé et emballé</li><li><i class="fa-solid fa-pepper-hot"></i>Déjà épicé et assaisonné</li><li><i class="fa-solid fa-fire-burner"></i>Four, airfryer ou gril</li></ul>
+        <p class="hero-description">Poulet, cuisses, cotisse en brochettes, poisson et poisson salé à la congolaise : chaque sachet est déjà assaisonné et surgelé. Décongelez, cuisez au four, à l’airfryer ou sur le gril, servez.</p>
+        <div class="hero-actions"><a class="btn primary" href="produits.html">Voir tous les produits</a><a class="btn ghost" href="#etapes">Comment ça marche</a></div>
+        <div class="hero-steps" id="heroSteps" hidden>
+          <ol><li><button type="button" data-hero-step="0"><span>Choisissez</span></button></li><li><button type="button" data-hero-step="1"><span>Décongelez</span></button></li><li><button type="button" data-hero-step="2"><span>Cuisez</span></button></li><li><button type="button" data-hero-step="3"><span>Savourez</span></button></li></ol>
+          <button class="hero-pause" id="heroPause" type="button" aria-label="Mettre la vidéo en pause"></button>
+        </div>
       </div>
+      <span class="zip" aria-hidden="true"></span>
     </section>
 
     <section class="shell reassurance" aria-label="Nos engagements">
@@ -52,35 +57,34 @@
 
     <section class="section categories">
       <div class="shell">
-        <header class="section-title reveal"><p>Ce que nous préparons</p><h2>Tout est déjà prêt dans votre congélateur.</h2></header>
+        <header class="section-title"><h2>Tout est déjà prêt dans votre congélateur.</h2></header>
         <div class="category-grid">
-          <a class="category-card reveal" href="produits.html?category=Poulet"><img src="https://static.s123-cdn-static-d.com/ready_uploads/media/9067179/800_6385e75ccfdf0.jpg?format=avif" alt="Poulet mariné"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-drumstick-bite"></i></span><h3>Poulet</h3><p>Entier, cuisses ou ailes, marinés et prêts à cuire.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
-          <a class="category-card reveal" href="produits.html?category=Poisson"><img src="https://cdn-cms.f-static.com/ready_uploads/media/3353772/800_5e34502f64560.jpg?format=avif" alt="Poisson assaisonné"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-fish"></i></span><h3>Poisson</h3><p>Filets, tilapia entier et poisson salé assaisonnés.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
-          <a class="category-card reveal" href="produits.html?category=Assortiments%20%26%20grillades"><img src="https://files.cdn-files-a.com/admin/system_photos_stock/800_6aee969fc2faa.jpg?format=avif" alt="Assortiments et grillades"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-fire"></i></span><h3>Assortiments &amp; grillades</h3><p>Cotisse et plateaux mixtes pour recevoir sans effort.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
-          <a class="category-card reveal" href="produits.html?category=Kits d'urgence"><img src="https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162cf6cc2a.jpg?format=avif" alt="Kits d'urgence"><div class="category-body"><span class="round-icon"><i class="fa-solid fa-box-open"></i></span><h3>Kits d'urgence</h3><p>Des réserves complètes de protéines pour plusieurs jours.</p><b>Voir les produits <i class="fa-solid fa-arrow-right"></i></b></div></a>
+          <a class="category-card" href="produits.html?category=Poulet"><img src="https://static.s123-cdn-static-d.com/ready_uploads/media/9067179/800_6385e75ccfdf0.jpg?format=avif" alt="Poulet mariné"><div class="category-body"><h3>Poulet</h3><p>Entier, cuisses ou ailes, marinés et prêts à cuire.</p></div></a>
+          <a class="category-card" href="produits.html?category=Poisson"><img src="https://cdn-cms.f-static.com/ready_uploads/media/3353772/800_5e34502f64560.jpg?format=avif" alt="Poisson assaisonné"><div class="category-body"><h3>Poisson</h3><p>Filets, tilapia entier et poisson salé assaisonnés.</p></div></a>
+          <a class="category-card" href="produits.html?category=Assortiments%20%26%20grillades"><img src="https://files.cdn-files-a.com/admin/system_photos_stock/800_6aee969fc2faa.jpg?format=avif" alt="Assortiments et grillades"><div class="category-body"><h3>Assortiments &amp; grillades</h3><p>Cotisse et plateaux mixtes pour recevoir sans effort.</p></div></a>
         </div>
       </div>
     </section>
 
     <section class="section">
-      <div class="shell kit-panel reveal">
-        <div><p class="kicker">Kits d'urgence</p><h2>Une réserve complète, prête à cuire.</h2><p>Nos kits regroupent plusieurs protéines déjà assaisonnées et surgelées, dosées pour tenir plusieurs jours.</p><a class="btn primary" href="produits.html?category=Kits d'urgence">Voir les kits</a> <a class="btn ghost" href="contact.html">Demander un devis</a></div>
-        <article class="kit-product"><img src="https://files.cdn-files-a.com/uploads/12613047/800_gi-6af162daaccd0.jpg?format=avif" alt="Ailes de poulet épicées"><h3>Ailes de poulet épicées</h3><p>1 kg — environ 3 portions</p><strong>10,00 $</strong><button class="btn primary" type="button" data-add="ailes-poulet">Ajouter au panier</button></article>
+      <div class="shell kit-panel">
+        <div><h2>Une réserve complète, prête à cuire.</h2><p>Poulet, poisson et grillades déjà assaisonnés et surgelés : gardez plusieurs jours de repas d’avance au congélateur.</p><a class="btn primary" href="produits.html">Voir les produits</a> <a class="btn outline" href="contact.html">Demander un devis</a></div>
+        <article class="kit-product"><div class="photo-gallery"><img src="assets/images/products/ailes-poulet-1.jpg" alt="Ailes de poulet épicées" data-main-photo loading="lazy"><div class="photo-thumbs" role="group" aria-label="Photos du produit"><button type="button" data-photo aria-label="Ailes de poulet épicées" aria-pressed="true"><img src="assets/images/products/ailes-poulet-1.jpg" alt="" loading="lazy"></button><button type="button" data-photo aria-label="Ailes de poulet épicées, photo 2" aria-pressed="false"><img src="assets/images/products/ailes-poulet-2.jpg" alt="" loading="lazy"></button><button type="button" data-photo aria-label="Ailes de poulet épicées dans leur sachet refermable" aria-pressed="false"><img src="assets/images/products/ailes-poulet-3.jpg" alt="" loading="lazy"></button></div></div><span class="zip" aria-hidden="true"></span><div class="kit-product-body"><h3>Ailes de poulet épicées</h3><p>1 kg — environ 3 portions</p><div class="buy-bar"><p class="catalogue-price">10<small>,00 $</small></p><button class="btn primary" type="button" data-add="ailes-poulet">Ajouter au panier</button></div></div></article>
       </div>
     </section>
 
     <section class="section packaging">
-      <div class="shell split">
-        <div class="pack-image"><img src="https://files.cdn-files-a.com/uploads/12613047/800_6af1658956986.png?format=avif" alt="Sachet refermable de produit mariné surgelé"></div>
-        <div class="pack-copy"><p class="kicker">Le conditionnement</p><h2>Chaque produit vient dans son sachet refermable.</h2><p>Nos viandes et poissons sont marinés aux épices, puis surgelés directement dans un sachet refermable hermétique. Le sachet protège la saveur, se range facilement au congélateur et se décongèle sans effort.</p><ul><li><i class="fa-solid fa-check"></i>Sachet refermable hermétique</li><li><i class="fa-solid fa-check"></i>Mariné et surgelé en une étape</li><li><i class="fa-solid fa-check"></i>Surgelé et emballé</li><li><i class="fa-solid fa-check"></i>Four, airfryer ou gril</li></ul><a class="btn primary" href="produits.html">Voir la gamme complète</a></div>
+      <div class="shell pack-copy">
+        <div><h2>Chaque produit vient dans son sachet refermable.</h2><p>Nos viandes et poissons sont marinés aux épices, puis surgelés directement dans un sachet refermable hermétique. Le sachet protège la saveur, se range facilement au congélateur et se décongèle sans effort.</p><a class="btn primary" href="produits.html">Voir la gamme complète</a></div>
+        <ul><li><i class="fa-solid fa-check" aria-hidden="true"></i>Sachet refermable hermétique</li><li><i class="fa-solid fa-check" aria-hidden="true"></i>Mariné et surgelé en une étape</li><li><i class="fa-solid fa-check" aria-hidden="true"></i>Cuisson au four, à l’airfryer ou au gril</li></ul>
       </div>
     </section>
 
     <section class="section">
       <div class="shell">
-        <header class="section-title reveal"><p>Comment ça marche</p><h2>Quatre étapes, zéro préparation.</h2></header>
-        <div class="step-grid"><article class="step-card reveal"><span>01</span><h3>Choisissez votre kit</h3><p>Sélectionnez les protéines et le format adaptés.</p></article><article class="step-card reveal"><span>02</span><h3>Décongelez simplement</h3><p>Sortez le sachet et laissez-le décongeler.</p></article><article class="step-card reveal"><span>03</span><h3>Cuisez au four ou au gril</h3><p>Tout est déjà assaisonné.</p></article><article class="step-card reveal"><span>04</span><h3>Servez et savourez</h3><p>Un repas complet prêt rapidement.</p></article></div>
-        <div class="custom-cta reveal"><div><p class="kicker">Besoin d'un kit adapté ?</p><h2>Nous composons votre réserve sur mesure.</h2></div><div><p>Indiquez le nombre de personnes et la durée souhaitée.</p><a class="btn primary" href="contact.html">Demander un devis</a> <a class="btn outline" href="produits.html">Parcourir le catalogue</a></div></div>
+        <header class="section-title" id="etapes"><h2>Quatre étapes, zéro préparation.</h2></header>
+        <ol class="step-grid"><li class="step-card"><img src="assets/images/etapes/etape-1.jpg" alt="Sachets marinés rangés dans un congélateur" loading="lazy"><h3>Choisissez vos produits</h3><p>Sélectionnez vos protéines et les quantités.</p></li><li class="step-card"><img src="assets/images/etapes/etape-2.jpg" alt="Sachet qui décongèle au réfrigérateur" loading="lazy"><h3>Décongelez simplement</h3><p>Sortez le sachet et laissez-le décongeler.</p></li><li class="step-card"><div class="step-cook"><img src="assets/images/etapes/etape-3.jpg" alt="Ailes de poulet marinées au four, à l’airfryer et sur le gril" loading="lazy"><span aria-hidden="true">Four</span><span aria-hidden="true">Airfryer</span><span aria-hidden="true">Gril</span></div><h3>Cuisez au four, à l’airfryer ou au gril</h3><p>Tout est déjà assaisonné.</p></li><li class="step-card"><img src="assets/images/etapes/etape-4.jpg" alt="Assiette de poulet grillé servie avec du riz et une salade" loading="lazy"><h3>Servez et savourez</h3><p>Un repas complet prêt rapidement.</p></li></ol>
+        <div class="custom-cta"><div><h2>Nous composons votre réserve sur mesure.</h2></div><div><p>Indiquez le nombre de personnes et la durée souhaitée.</p><a class="btn primary" href="contact.html">Demander un devis</a> <a class="btn ghost" href="produits.html">Parcourir le catalogue</a></div></div>
       </div>
     </section>
   </main>
@@ -89,7 +93,7 @@
     <div class="shell footer-grid">
       <div class="footer-about">
         <a class="footer-brand" href="index.html">Survival Food</a>
-        <p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p>
+        <p>Aliments surgelés prêts à cuire : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p>
         <ul class="footer-contact">
           <li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li>
 
@@ -106,7 +110,6 @@
       <nav class="footer-links" aria-label="Entreprise">
         <h2>Entreprise</h2>
         <a href="a-propos.html">Notre fabrication</a>
-        <a href="produits.html?category=Kits d'urgence">Kits d'urgence</a>
         <a href="contact.html">Nous contacter</a>
       </nav>
       <div class="footer-order">
@@ -115,7 +118,7 @@
         <div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div>
       </div>
     </div>
-    <div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div>
+    <div class="footer-bottom"><div class="shell">© 2026 Survival Food, Longueuil</div></div>
   </footer>
 </body>
 </html>

@@ -18,6 +18,8 @@ L’administrateur fixe les frais de livraison par commande, sans taxes, dans **
 
 ## Boîte de réception client
 
+Chaque article a trois photos : deux de l’article et une dans son sachet zip. Sur une base existante, exécutez `supabase/product-photos.sql` juste après la mise en ligne des images : sans lui, l’administration ne peut pas enregistrer un article.
+
 Pour une nouvelle base, exécutez `supabase/schema.sql`, puis `supabase/admin-messages.sql` et `supabase/customer-inbox.sql` dans l’éditeur SQL Supabase. Sur une base existante, exécutez au minimum les deux derniers scripts dans cet ordre. Le dernier script associe les messages au compte, applique les règles RLS de lecture privée et active Realtime pour les messages et les réponses.
 
 Déployez les fonctions mises à jour depuis la racine du dépôt avec `supabase functions deploy submit-contact-message` et `supabase functions deploy send-admin-message`. Les notifications e-mail et WhatsApp restent soumises à la configuration de leurs secrets Supabase et au consentement WhatsApp du client.

@@ -20,22 +20,22 @@
 <body>
   <header class="site-header"><nav class="shell nav" aria-label="Navigation principale"><a class="brand" href="index.html"><span class="brand-circle">SF</span><span><strong>Survival Food</strong><small>Surgelés prêts à cuire</small></span></a><div class="nav-links" id="navLinks"><a href="index.html">Accueil</a><a class="active" href="produits.html">Produits</a><a href="a-propos.html">À propos</a><a href="contact.html">Écrivez-nous</a></div><a class="cart-button" href="panier.html" aria-label="Voir le panier"><i class="fa-solid fa-cart-shopping"></i><b data-cart-count>0</b></a><button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button></nav></header>
   <main>
-    <section class="section">
+    <section class="section catalogue-section">
       <div class="container">
-        <header class="catalogue-heading"><p>Sur les délices</p><h1>Des protéines surgelées,<br>déjà assaisonnées.</h1><p class="catalogue-intro">Choisissez un produit pour préparer une gamme complète. Vous décongelez, cuisez au four, à l’airfryer ou au gril, et servez.</p></header>
-        <div class="catalogue-toolbar"><div class="filters" id="filters"></div><span class="product-count" id="productCount"></span></div>
-        <div class="product-grid" id="productGrid" aria-live="polite"><p>Chargement des produits…</p></div>
+        <header class="page-heading"><h1>Des protéines surgelées, déjà assaisonnées.</h1><p>Vous décongelez, cuisez au four, à l’airfryer ou au gril, et servez.</p></header>
+        <div class="catalogue-toolbar"><div class="filters" id="filters" role="group" aria-label="Catégories"></div><span class="product-count" id="productCount"></span></div>
+        <div class="product-grid" id="productGrid" aria-live="polite"><p class="sr-only">Chargement des produits…</p><div class="catalogue-card skeleton" aria-hidden="true"></div><div class="catalogue-card skeleton" aria-hidden="true"></div><div class="catalogue-card skeleton" aria-hidden="true"></div></div>
       </div>
     </section>
   </main>
   <footer class="site-footer">
     <div class="shell footer-grid">
-      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
+      <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Aliments surgelés prêts à cuire : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
       <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
-      <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
+      <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="contact.html">Nous contacter</a></nav>
       <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande en quelques étapes.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>
     </div>
-    <div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div>
+    <div class="footer-bottom"><div class="shell">© 2026 Survival Food, Longueuil</div></div>
   </footer>
   <script>
   document.addEventListener('DOMContentLoaded', async () => {
@@ -50,11 +50,10 @@
         ? visible.map(product => {
           const escaped = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
           const soldOut = window.supabaseClient && Number(product.stock) <= 0;
-          const image = /^https?:\/\//i.test(product.image || '') ? product.image : '';
-          const imageMarkup = image ? `<img src="${escaped(image)}" alt="${escaped(product.name)}" loading="lazy">` : '<span class="catalogue-image-empty">Image à venir</span>';
-          return `<article class="catalogue-card"><a class="catalogue-image" href="produit.html?id=${encodeURIComponent(product.id)}" aria-label="Voir ${escaped(product.name)}">${imageMarkup}</a><div class="catalogue-card-body"><p class="catalogue-category">${escaped(product.category)}</p><h2>${escaped(product.name)}</h2><p class="catalogue-description">${escaped(product.description)}</p><p class="catalogue-price">${money(product.price)}</p>${soldOut ? '<p class="stock-message" role="status">Épuisé — bientôt disponible</p><button class="catalogue-add" type="button" disabled>Indisponible</button>' : `<button class="catalogue-add" type="button" data-add="${escaped(product.id)}">Ajouter au panier</button>`}</div></article>`;
+          return `<article class="catalogue-card ${soldOut ? 'is-sold-out' : ''}">${photoGallery(product, `produit.html?id=${encodeURIComponent(product.id)}`)}<span class="zip" aria-hidden="true"></span><div class="catalogue-card-body"><h2><a href="produit.html?id=${encodeURIComponent(product.id)}">${escaped(product.name)}</a></h2><p class="catalogue-description">${escaped(product.description)}</p><div class="buy-bar"><p class="catalogue-price">${priceMarkup(product.price)}</p>${soldOut ? '<p class="stock-message">Épuisé, bientôt disponible</p>' : `<button class="btn primary" type="button" data-add="${escaped(product.id)}">Ajouter au panier</button>`}</div></div></article>`;
         }).join('')
         : '<p class="notice">Aucun produit dans cette catégorie.</p>';
+      updateCartCount();
     }
 
     try {
@@ -65,10 +64,13 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'filter' + (active ? ' active' : '');
+        button.setAttribute('aria-pressed', String(active));
         button.textContent = category;
         button.addEventListener('click', () => {
-          document.querySelectorAll('.filter').forEach(item => item.classList.remove('active'));
-          button.classList.add('active');
+          document.querySelectorAll('.filter').forEach(item => {
+            item.classList.toggle('active', item === button);
+            item.setAttribute('aria-pressed', String(item === button));
+          });
           render(category, products);
         });
         filters.appendChild(button);

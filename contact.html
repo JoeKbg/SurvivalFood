@@ -9,7 +9,6 @@
   <meta name="apple-mobile-web-app-title" content="Survival Food">
   <title>Contact | Survival Food</title>
   <link rel="stylesheet" href="assets/css/style.css">
-  <link rel="stylesheet" href="assets/css/admin-messages.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" integrity="sha384-DsXFqEUf3HnCU8om0zbXN58DxV7Bo8/z7AbHBGd2XxkeNpdLrygNiGFr/03W0Xmt" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
   <script src="assets/js/supabase-config.js" defer></script>
@@ -25,9 +24,9 @@
     <a class="cart-button" href="panier.html" aria-label="Voir le panier"><i class="fa-solid fa-cart-shopping"></i><b data-cart-count>0</b></a>
     <button class="menu-button" id="menuButton" type="button" aria-label="Ouvrir le menu" aria-controls="navLinks" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
   </nav></header>
-  <main><section class="section"><div class="container">
-    <h1>Écrivez-nous</h1>
-    <p class="notice">Envoyez-nous un message depuis votre compte. Il restera dans votre boîte de réception jusqu’à notre réponse.</p>
+  <main><section class="section catalogue-section"><div class="container">
+    <header class="page-heading"><h1>Écrivez-nous</h1><p>Posez votre question depuis votre compte. Notre réponse apparaîtra sur cette page.</p></header>
+    <div class="contact-layout">
     <form class="card" id="contactMessageForm">
       <p id="contactIdentity" class="contact-identity">Votre compte Survival Food</p>
       <label>Nom<input class="input" name="name" autocomplete="name" maxlength="120" readonly required></label>
@@ -46,12 +45,13 @@
       <div id="contactMessageInbox"><p>Chargement…</p></div>
       <p class="form-status" id="contactInboxStatus" role="status" aria-live="polite"></p>
     </article>
+    </div>
   </div></section></main>
   <footer class="site-footer"><div class="shell footer-grid">
-    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Kits d'urgence surgelés : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
+    <div class="footer-about"><a class="footer-brand" href="index.html">Survival Food</a><p>Aliments surgelés prêts à cuire : poulet, poisson et spécialités déjà assaisonnés. Décongelez, cuisez au four, à l'airfryer ou au gril, et servez.</p><ul class="footer-contact"><li><i class="fa-solid fa-envelope"></i><a href="mailto:survivalfood01@gmail.com">survivalfood01@gmail.com</a></li><li><i class="fa-solid fa-location-dot"></i><span>Longueuil, Québec, Canada</span></li></ul></div>
     <nav class="footer-links" aria-label="Catalogue"><h2>Catalogue</h2><a href="produits.html">Tous les produits</a><a href="produits.html?category=Poulet">Poulet</a><a href="produits.html?category=Poisson">Poisson</a><a href="produits.html?category=Assortiments%20%26%20grillades">Assortiments &amp; grillades</a></nav>
-    <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="produits.html?category=Kits d'urgence">Kits d'urgence</a><a href="contact.html">Nous contacter</a></nav>
+    <nav class="footer-links" aria-label="Entreprise"><h2>Entreprise</h2><a href="a-propos.html">Notre fabrication</a><a href="contact.html">Nous contacter</a></nav>
     <div class="footer-order"><h2>Commander</h2><p>Ajoutez vos produits au panier, puis finalisez votre commande.</p><div class="footer-actions"><a class="footer-button footer-button-light" href="panier.html">Mon panier</a><a class="footer-button footer-button-accent" href="commande.html">Commander</a></div></div>
-  </div><div class="footer-bottom"><div class="shell">© 2026 SURVIVAL FOOD — KITS D'URGENCE SURGELÉS PRÊTS À CUIRE</div></div></footer>
+  </div><div class="footer-bottom"><div class="shell">© 2026 Survival Food, Longueuil</div></div></footer>
 </body>
 </html>

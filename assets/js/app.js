@@ -34,7 +34,12 @@ async function addToCart(id) {
     else cart.push({ id, quantity: 1 });
 
     saveCart(cart);
-    showToast(`${product.name} ajouté au panier`);
+    showToast(`${product.name} ajouté au panier`, true);
+    document.querySelectorAll('[data-cart-count]').forEach(element => {
+      element.classList.remove('bump');
+      void element.offsetWidth; // relance l’animation à chaque ajout
+      element.classList.add('bump');
+    });
   } catch (error) {
     showToast(error.message || 'Impossible de vérifier le stock.');
   }
@@ -45,6 +50,11 @@ function updateCartCount() {
   document.querySelectorAll('[data-cart-count]').forEach(element => {
     element.textContent = count;
   });
+  document.querySelectorAll('[data-add]:not(:disabled)').forEach(button => {
+    const quantity = getCart().find(item => item.id === button.dataset.add)?.quantity || 0;
+    button.innerHTML = quantity ? `Ajouter encore <b class="buy-count">${quantity}</b>` : 'Ajouter au panier';
+    button.closest('.catalogue-card, .kit-product, .product-detail')?.classList.toggle('in-cart', quantity > 0);
+  });
 }
 
 function money(amount) {
@@ -54,13 +64,32 @@ function money(amount) {
   }).format(amount);
 }
 
+// « 18,00 $ » avec les dollars en grand et les cents en petit
+function priceMarkup(amount) {
+  const [dollars, cents] = money(amount).split(',');
+  return cents ? `${dollars}<small>,${cents}</small>` : dollars;
+}
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
 }
 
-function showToast(message) {
+// Les trois photos d’un article : deux de l’article, puis l’article dans son sachet
+function photoGallery(product, link = '') {
+  const name = escapeHtml(product.name);
+  const photos = [
+    [product.image, name],
+    [product.image_2, `${name}, photo 2`],
+    [product.image_bag, `${name}, dans son sachet refermable`]
+  ].filter(([url]) => /^https?:\/\//i.test(url || ''));
+  if (!photos.length) return '<div class="photo-gallery"><span class="product-image-empty">Image à venir</span></div>';
+  const main = `<img src="${escapeHtml(photos[0][0])}" alt="${name}" data-main-photo loading="lazy">`;
+  return `<div class="photo-gallery">${link ? `<a href="${link}" tabindex="-1" aria-hidden="true">${main}</a>` : main}${photos.length > 1 ? `<div class="photo-thumbs" role="group" aria-label="Photos : ${name}">${photos.map(([url, label], index) => `<button type="button" data-photo aria-label="${label}" aria-pressed="${index === 0}"><img src="${escapeHtml(url)}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}</div>`;
+}
+
+function showToast(message, linkToCart = false) {
   let toast = document.querySelector('[data-toast]');
   if (!toast) {
     toast = document.createElement('div');
@@ -70,9 +99,15 @@ function showToast(message) {
     document.body.appendChild(toast);
   }
   toast.textContent = message;
+  if (linkToCart) {
+    const link = document.createElement('a');
+    link.href = 'panier.html';
+    link.textContent = 'Voir le panier';
+    toast.append(link);
+  }
   toast.classList.add('visible');
   clearTimeout(showToast.timer);
-  showToast.timer = setTimeout(() => toast.classList.remove('visible'), 2200);
+  showToast.timer = setTimeout(() => toast.classList.remove('visible'), 4000);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -201,7 +236,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const product = products.find(item => item.id === button.dataset.add);
         if (window.supabaseClient && (!product || !product.active || product.stock <= 0)) {
           button.disabled = true;
-          button.textContent = 'Épuisé — bientôt disponible';
+          button.textContent = 'Épuisé, bientôt disponible';
+          button.closest('.kit-product')?.classList.remove('in-cart');
           button.setAttribute('aria-label', `${product?.name || 'Produit'} : épuisé`);
         }
       });
@@ -242,7 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         inbox.innerHTML = messages.map(message => {
           const threadReplies = repliesByMessage.get(String(message.id)) || [];
-          const dateValue = value => value ? new Date(value).toLocaleString('fr-CA') : '';
+          const dateValue = value => value ? new Date(value).toLocaleString('fr-CA', { dateStyle: 'medium', timeStyle: 'short' }) : '';
           const original = `<article class="conversation-message customer"><header><strong>Vous</strong><time>${escapeContactText(dateValue(message.created_at))}</time></header><p>${escapeContactText(message.body).replace(/\n/g, '<br>')}</p></article>`;
           const answerMarkup = threadReplies.map(reply => `<article class="conversation-message admin"><header><strong>Survival Food</strong><time>${escapeContactText(dateValue(reply.created_at))}</time></header><p>${escapeContactText(reply.body).replace(/\n/g, '<br>')}</p></article>`).join('');
           return `<article class="account-message-thread"><header class="account-message-heading"><div><h3>${escapeContactText(message.subject || 'Message au service client')}</h3><time>${escapeContactText(dateValue(message.created_at))}</time></div><span class="account-message-state">${threadReplies.length ? 'Réponse reçue' : 'En attente de réponse'}</span></header><div class="account-conversation-messages">${original}${answerMarkup}</div></article>`;
@@ -384,34 +420,71 @@ document.addEventListener('DOMContentLoaded', () => {
     accountButton.setAttribute('aria-current', 'page');
   }
 
+  // Vidéo d’accueil : les quatre étapes suivent la lecture et permettent d’y aller directement
+  const heroVideo = document.querySelector('#heroVideo');
+  if (heroVideo) {
+    const steps = [...document.querySelectorAll('[data-hero-step]')];
+    const pauseButton = document.querySelector('#heroPause');
+    const stepLength = () => heroVideo.duration / steps.length;
+    const showProgress = () => {
+      if (!heroVideo.duration) return;
+      const current = Math.min(steps.length - 1, Math.floor(heroVideo.currentTime / stepLength()));
+      steps.forEach((step, index) => {
+        const progress = heroVideo.currentTime / stepLength() - index;
+        step.style.setProperty('--progress', Math.max(0, Math.min(1, progress)));
+        if (index === current) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+      });
+    };
+    const showPlayback = () => {
+      pauseButton.classList.toggle('is-paused', heroVideo.paused);
+      pauseButton.setAttribute('aria-label', heroVideo.paused ? 'Lire la vidéo' : 'Mettre la vidéo en pause');
+    };
+    steps.forEach((step, index) => step.addEventListener('click', () => {
+      heroVideo.currentTime = index * stepLength() + .05;
+      showProgress();
+    }));
+    pauseButton.addEventListener('click', () => {
+      if (heroVideo.paused) heroVideo.play().catch(() => {});
+      else heroVideo.pause();
+    });
+    ['play', 'pause'].forEach(name => heroVideo.addEventListener(name, showPlayback));
+    heroVideo.addEventListener('timeupdate', showProgress);
+    document.querySelector('#heroSteps').hidden = false;
+    showPlayback();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) heroVideo.play().catch(() => {});
+  }
+
   const menuButton = document.querySelector('#menuButton');
   const navLinks = document.querySelector('.nav-links');
   if (menuButton && navLinks) {
-    menuButton.addEventListener('click', () => {
-      const open = navLinks.classList.toggle('open');
+    const toggleMenu = open => {
+      navLinks.classList.toggle('open', open);
       menuButton.setAttribute('aria-expanded', String(open));
+      menuButton.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
+    };
+    menuButton.addEventListener('click', () => toggleMenu(!navLinks.classList.contains('open')));
+    document.addEventListener('click', event => {
+      if (!event.target.closest('.nav')) toggleMenu(false);
+    });
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || !navLinks.classList.contains('open')) return;
+      toggleMenu(false);
+      menuButton.focus();
     });
   }
-
-  const observer = 'IntersectionObserver' in window
-    ? new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      }, { threshold: 0.12 })
-    : null;
-
-  document.querySelectorAll('.reveal').forEach(element => {
-    if (observer) observer.observe(element);
-    else element.classList.add('visible');
-  });
-
 });
 
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-add]');
   if (button) addToCart(button.dataset.add);
+
+  const thumb = event.target.closest('[data-photo]');
+  if (!thumb) return;
+  const main = thumb.closest('.photo-gallery').querySelector('[data-main-photo]');
+  main.src = thumb.querySelector('img').src;
+  main.alt = thumb.getAttribute('aria-label');
+  thumb.parentElement.querySelectorAll('[data-photo]').forEach(item => {
+    item.setAttribute('aria-pressed', String(item === thumb));
+  });
 });

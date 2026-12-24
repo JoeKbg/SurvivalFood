@@ -272,7 +272,7 @@ document.addEventListener('DOMContentLoaded', () => {
       saveCart([]);
       document.querySelector('#confirmedOrderNumber').textContent = reference;
       const trackingLink = document.querySelector('#trackConfirmedOrder');
-      trackingLink.href = `suivi.html?reference=${encodeURIComponent(reference)}`;
+      trackingLink.href = `compte.html?reference=${encodeURIComponent(reference)}`;
       setStatus(orderStatus, '');
       successDialog.showModal();
       renderCart();
