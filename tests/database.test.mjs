@@ -27,7 +27,7 @@ test("commande, livraison et stock", async t => {
   `);
   // Deux passages : les scripts doivent rester réexécutables sur une base existante.
   for (let pass = 0; pass < 2; pass++) {
-    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql", "product-photos.sql"]) {
+    for (const file of ["schema.sql", "order-management.sql", "admin-messages.sql", "customer-inbox.sql", "profile-address.sql", "product-photos.sql", "payment-methods.sql"]) {
       await db.exec(sql(file));
     }
   }
@@ -59,6 +59,24 @@ test("commande, livraison et stock", async t => {
   const [order] = (await db.query("select total, delivery_fee from orders")).rows;
   assert.deepEqual(order, { total: "53.50", delivery_fee: "7.50" }); // 3 × 11 + 13 + 7,50
   assert.equal(await stock("tilapia"), 7);
+
+  // Paiement choisi après la commande
+  const pay = (uid, method, ref = reference) => as("authenticated", uid, "select choose_payment_method($1, $2) as result", [ref, method]);
+  const setInterac = (uid, email) => as("authenticated", uid, "update shop_settings set interac_email = $1 where id = 1 returning interac_email", [email]);
+  await assert.rejects(pay(client, "Virement Interac"), /pas disponible/, "Interac reste fermé sans adresse");
+  assert.equal((await setInterac(client, "voleur@example.com")).length, 0, "un client ne peut pas changer l’adresse Interac");
+  await assert.rejects(setInterac(admin, "pas une adresse"));
+  await setInterac(admin, "paie@example.com");
+  await assert.rejects(as("anon", "", "select interac_email from shop_settings"), /permission denied/);
+  await assert.rejects(as("anon", "", "select choose_payment_method($1, 'Virement Interac')", [reference]), /permission denied/);
+  assert.deepEqual((await pay(client, "Virement Interac"))[0].result, { total: 53.5, interac_email: "paie@example.com" });
+  await assert.rejects(pay(admin, "Comptant à la livraison"), /introuvable/, "seul le client de la commande choisit");
+  await assert.rejects(pay(client, "Bitcoin"), /invalide/);
+  assert.deepEqual((await pay(client, "Comptant à la livraison"))[0].result, { total: 53.5, interac_email: "" });
+  await as("authenticated", admin, "update orders set payment_status = 'Payée'");
+  await assert.rejects(pay(client, "Virement Interac"), /déjà payée/);
+  assert.equal((await as("authenticated", client, "update orders set payment_status = 'À payer' returning id")).length, 0, "un client ne change pas l’état du paiement");
+  assert.equal((await db.query("select payment_method from orders")).rows[0].payment_method, "Comptant à la livraison");
 
   await setFee(admin, 20);
   await setStatus("Annulée");

@@ -1,6 +1,5 @@
 /* Connexion client et administration : photo du sachet à gauche, formulaire à droite */
 body.account-page:has(#signedOutPanel:not([hidden])) .section-title { display: none; }
-body.account-page:has(#signedOutPanel:not([hidden])) .section { background: var(--frost); }
 
 .login-card { position: relative; display: grid; align-content: center; gap: 18px; width: min(100%, 940px); min-height: 580px; margin-inline: auto; padding: clamp(24px, 5vw, 56px); padding-left: calc(42% + clamp(24px, 5vw, 56px)); overflow: hidden; border: 0; box-shadow: var(--lift); }
 .login-card::before { position: absolute; inset: 0 auto 0 0; width: 42%; border-right: 8px solid var(--zip); background: url('https://files.cdn-files-a.com/uploads/12613047/800_6af1658956986.png?format=avif') center / cover #4b4f55; content: ""; }

@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
       client.from('admin_message_replies').select('*').order('created_at'),
       client.from('admin_message_settings').select('*').eq('id', 1).maybeSingle(),
       client.from('admin_message_notifications').select('*'),
-      client.from('shop_settings').select('delivery_fee').eq('id', 1).single()
+      client.from('shop_settings').select('delivery_fee,interac_email').eq('id', 1).single()
     ]);
     const failed = results.slice(0, 5).find(result => result.error);
     if (failed) throw failed.error;
@@ -157,9 +157,11 @@ document.addEventListener('DOMContentLoaded', () => {
     messageNotifications = results[8].data || [];
     renderAdminMessageSettings();
     const deliveryError = results[9].error;
-    const deliveryInput = deliveryForm.elements.delivery_fee;
-    // Une actualisation automatique ne doit pas effacer le montant en cours de saisie.
-    if (!deliveryError && document.activeElement !== deliveryInput) deliveryInput.value = results[9].data.delivery_fee;
+    // Une actualisation automatique ne doit pas effacer une saisie en cours.
+    if (!deliveryError && !deliveryForm.contains(document.activeElement)) {
+      deliveryForm.elements.delivery_fee.value = results[9].data.delivery_fee;
+      deliveryForm.elements.interac_email.value = results[9].data.interac_email;
+    }
     const tagsByOrder = new Map();
     if (!orderTagsError) {
       (results[5].data || []).forEach(({ order_id: orderId, tag }) => {
@@ -318,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const searchText = [
         orderReference(order), order.id, orderClientName(order), customer.email, customer.accountEmail,
-        customer.phone, customer.address, customer.city, order.status, order.payment_status,
+        customer.phone, customer.address, customer.city, order.status, order.payment_status, order.payment_method,
         ...(Array.isArray(order.tags) ? order.tags : []),
         ...items.map(item => item.product_name)
       ].join(' ').toLocaleLowerCase('fr');
@@ -389,7 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong class="admin-order-client">${escape(orderClientName(order))}</strong><small class="admin-table-sub">${escape(order.customer?.email || profiles.find(profile => profile.id === order.user_id)?.email || '')}</small></td>
         <td class="admin-order-date">${escape(date(order.created_at))}</td>
         <td class="admin-order-price">${money(order.total)}</td>
-        <td><select class="admin-order-chip admin-payment-chip ${paymentClass}" data-order-payment="${escape(order.id)}" aria-label="Statut du paiement">${paymentOptions}</select></td>
+        <td><select class="admin-order-chip admin-payment-chip ${paymentClass}" data-order-payment="${escape(order.id)}" aria-label="Statut du paiement">${paymentOptions}</select><small class="admin-table-sub">${escape(order.payment_method)}</small></td>
         <td><select class="admin-order-chip admin-status-chip ${statusClass}" data-order-status="${escape(order.id)}" aria-label="Statut de la commande">${statusOptions}</select></td>
         <td><span>${quantity} article${quantity === 1 ? '' : 's'}</span><small class="admin-table-sub">${escape(itemNames)}</small></td>
         <td><div class="admin-order-actions">
@@ -438,7 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelector('#orderInfoContent').innerHTML = `
       <div class="admin-order-info-heading">
         <div><h3>${escape(fullName)}</h3><p>${escape(date(order.created_at))}</p></div>
-        <div><span class="admin-badge ${order.payment_status === 'Payée' ? 'success' : 'warning'}">${escape(order.payment_status)}</span><span class="admin-badge ${orderBadge(order.status)}">${escape(order.status)}</span></div>
+        <div><span class="admin-badge ${order.payment_status === 'Payée' ? 'success' : 'warning'}">${escape([order.payment_status, order.payment_method].filter(Boolean).join(', '))}</span><span class="admin-badge ${orderBadge(order.status)}">${escape(order.status)}</span></div>
       </div>
       <section class="admin-order-info-section admin-order-tags-section"><h3>Balises</h3><div id="orderTagsList" class="admin-order-tags-list"></div>
         <form id="orderTagsForm" class="admin-order-tags-form">
@@ -590,7 +592,7 @@ document.addEventListener('DOMContentLoaded', () => {
         </table>
         <div class="invoice-total"><span>Livraison&nbsp;&nbsp;</span><span>${money(order.delivery_fee)}</span></div>
         <div class="invoice-total"><span>Total&nbsp;&nbsp;</span><span>${money(order.total)}</span></div>
-        <p class="invoice-status">Paiement : ${escape(order.payment_status)} · Commande : ${escape(order.status)}</p>
+        <p class="invoice-status">Paiement : ${escape([order.payment_status, order.payment_method].filter(Boolean).join(', '))} · Commande : ${escape(order.status)}</p>
         <script>window.addEventListener('load', () => window.print());</script>
       </body>
       </html>`;
@@ -1168,7 +1170,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const exportOrders = selectedOrderIds.size
       ? orders.filter(order => selectedOrderIds.has(order.id))
       : getVisibleOrders();
-    const columns = ['Référence', 'Destinataire', 'Courriel destinataire', 'Compte client', 'Téléphone', 'Adresse', 'Ville', 'Province', 'Code postal', 'Pays', 'Date', 'Livraison', 'Total', 'Paiement', 'État', 'Balises', 'Articles'];
+    const columns = ['Référence', 'Destinataire', 'Courriel destinataire', 'Compte client', 'Téléphone', 'Adresse', 'Ville', 'Province', 'Code postal', 'Pays', 'Date', 'Livraison', 'Total', 'Paiement', 'Mode de paiement', 'État', 'Balises', 'Articles'];
     const csvCell = value => {
       let text = String(value ?? '');
       if (/^[\u0000-\u0020]*[=+\-@]/.test(text)) text = `'${text}`;
@@ -1182,7 +1184,7 @@ document.addEventListener('DOMContentLoaded', () => {
         profiles.find(profile => profile.id === order.user_id)?.email || customer.accountEmail,
         customer.phone,
         customer.address, customer.city, customer.province, customer.postal, customer.country, order.created_at,
-        order.delivery_fee, order.total, order.payment_status, order.status, (order.tags || []).join('; '), items
+        order.delivery_fee, order.total, order.payment_status, order.payment_method, order.status, (order.tags || []).join('; '), items
       ].map(csvCell);
     });
     const csv = `\uFEFF${[columns.map(csvCell), ...rows].map(row => row.join(';')).join('\r\n')}`;
@@ -1204,12 +1206,15 @@ document.addEventListener('DOMContentLoaded', () => {
     setStatus(status, '');
     try {
       const { data, error } = await client.from('shop_settings')
-        .update({ delivery_fee: Number(deliveryForm.elements.delivery_fee.value) })
-        .eq('id', 1).select('delivery_fee').single();
+        .update({
+          delivery_fee: Number(deliveryForm.elements.delivery_fee.value),
+          interac_email: deliveryForm.elements.interac_email.value.trim()
+        })
+        .eq('id', 1).select('delivery_fee,interac_email').single();
       if (error) throw error;
-      setStatus(status, `Frais de livraison enregistrés : ${money(data.delivery_fee)}.`);
+      setStatus(status, `Enregistré. Livraison : ${money(data.delivery_fee)}. Interac : ${data.interac_email || 'non proposé'}.`);
     } catch (error) {
-      setStatus(status, error.message || 'Impossible d’enregistrer les frais de livraison.', true);
+      setStatus(status, error.message || 'Impossible d’enregistrer la livraison et le paiement.', true);
     } finally {
       button.disabled = false;
     }
