@@ -1,6 +1,4 @@
-.admin-body { background: #0b1d33; font-size: 15px; }
-/* Fond sablé bleu foncé et flou, fixe derrière toutes les pages de l’administration */
-.admin-body::before { position: fixed; inset: 0; z-index: -1; background: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%271200%27 height=%27800%27%3E%3Cfilter id=%27d%27 color-interpolation-filters=%27sRGB%27 x=%270%27 y=%270%27 width=%27100%25%27 height=%27100%25%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.004 .007%27 numOctaves=%273%27 seed=%278%27/%3E%3CfeColorMatrix values=%270 0 0 0 .13  0 0 0 0 .27  0 0 0 0 .44  1.5 0 0 0 -.5%27/%3E%3CfeGaussianBlur stdDeviation=%2716%27/%3E%3C/filter%3E%3Cfilter id=%27g%27 color-interpolation-filters=%27sRGB%27 x=%270%27 y=%270%27 width=%27100%25%27 height=%27100%25%27%3E%3CfeTurbulence type=%27fractalNoise%27 baseFrequency=%27.85%27 numOctaves=%273%27 seed=%273%27/%3E%3CfeColorMatrix values=%270 0 0 0 .5  0 0 0 0 .66  0 0 0 0 .86  3 0 0 0 -1.4%27/%3E%3CfeGaussianBlur stdDeviation=%27.55%27/%3E%3C/filter%3E%3Crect width=%271200%27 height=%27800%27 filter=%27url(%23d)%27/%3E%3Crect width=%271200%27 height=%27800%27 filter=%27url(%23g)%27 opacity=%27.5%27/%3E%3C/svg%3E") center / cover, linear-gradient(160deg, #0f2744, #081527 75%); content: ""; }
+.admin-body { font-size: 15px; }
 .admin-toolbar h1 { color: var(--white); }
 .admin-body :is(.admin-account #adminEmail, .admin-orders-heading p, .admin-messages-heading p) { color: #c9d8e6; }
 

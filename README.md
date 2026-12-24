@@ -14,7 +14,13 @@ Dans **Authentication → URL Configuration**, définissez comme **Site URL** `h
 
 ## Livraison et stock
 
-L’administrateur fixe les frais de livraison par commande, sans taxes, dans **Administration → Produits → Livraison**. Ils valent 0 $ tant qu’ils ne sont pas définis. Annuler une commande remet ses articles en stock; la réactiver les retire de nouveau, si le stock le permet. Exécutez `supabase/schema.sql` avant de publier le site : sans lui, le panier bloque les commandes.
+L’administrateur fixe les frais de livraison par commande, sans taxes, dans **Administration → Produits → Livraison et paiement**. Ils valent 0 $ tant qu’ils ne sont pas définis. Annuler une commande remet ses articles en stock; la réactiver les retire de nouveau, si le stock le permet. Exécutez `supabase/schema.sql` avant de publier le site : sans lui, le panier bloque les commandes.
+
+## Paiement
+
+Après sa commande, le client choisit entre le virement Interac et l’argent comptant à la livraison; il retrouve ce choix dans **Mon compte** tant que la commande est impayée. L’administrateur inscrit l’adresse Interac dans **Administration → Produits → Livraison et paiement** (vide : Interac n’est pas proposé), puis marque lui-même la commande « Payée ». Aucune carte n’est acceptée sur le site.
+
+Sur une base existante, exécutez `supabase/payment-methods.sql` **avant** de mettre le site à jour.
 
 ## Boîte de réception client
 

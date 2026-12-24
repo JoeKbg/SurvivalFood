@@ -66,10 +66,10 @@
         <article class="card admin-panel-card">
           <div class="admin-section-heading"><div><h2>Catalogue</h2><p>Ajoutez des produits, gérez leur stock ou suspendez leur affichage.</p></div><button class="btn primary" id="newProductButton" type="button"><i class="fa-solid fa-plus"></i> Ajouter un article</button></div>
           <form class="admin-product-form" id="deliveryForm">
-            <h3>Livraison</h3>
-            <div class="form-grid"><label>Frais de livraison par commande ($)<input class="input" name="delivery_fee" type="number" min="0" max="9999" step="0.01" required></label></div>
-            <p class="admin-image-help">Montant ajouté à chaque nouvelle commande, sans taxes. Les commandes déjà passées ne changent pas.</p>
-            <div class="admin-form-actions"><button class="btn primary" type="submit">Enregistrer les frais</button></div>
+            <h3>Livraison et paiement</h3>
+            <div class="form-grid"><label>Frais de livraison par commande ($)<input class="input" name="delivery_fee" type="number" min="0" max="9999" step="0.01" required></label><label>Courriel qui reçoit les virements Interac<input class="input" name="interac_email" type="email" maxlength="254" autocomplete="off" placeholder="Laissez vide pour ne pas proposer Interac"></label></div>
+            <p class="admin-image-help">Les frais s’ajoutent à chaque nouvelle commande, sans taxes. Les commandes déjà passées ne changent pas. Vos clients voient cette adresse Interac après leur commande ; l’argent comptant à la livraison est toujours proposé.</p>
+            <div class="admin-form-actions"><button class="btn primary" type="submit">Enregistrer</button></div>
             <p class="form-status" id="deliveryStatus" role="status"></p>
           </form>
           <form class="admin-product-form" id="productForm" hidden>

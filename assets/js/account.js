@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const historyBox = document.querySelector('#orderHistory');
   let activeUserId = '';
   let currentOrders = [];
+  let interacEmail = '';
   let savedProfile = null;
   let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
     || new URLSearchParams(location.search).get('recovery') === '1'
@@ -156,11 +157,13 @@ document.addEventListener('DOMContentLoaded', () => {
         : `<ol class="tracking-timeline" aria-label="Étapes de la commande">${steps.map((step, index) => `
             <li class="${stepIndex >= index ? 'is-complete' : ''} ${stepIndex === index ? 'is-current' : ''}" ${stepIndex === index ? 'aria-current="step"' : ''}><span class="tracking-timeline-marker" aria-hidden="true"></span><span>${step}</span></li>`).join('')}
           </ol>`}
+      ${order.payment_status === 'À payer' && order.status !== 'Annulée'
+        ? paymentPanel({ reference, total: order.total, method: order.payment_method, interacEmail }) : ''}
       <details>
         <summary><span>Articles, livraison et messages</span><strong>${money(order.total)}</strong></summary>
         <ul class="tracking-item-list">${items || '<li>Aucun article détaillé</li>'}</ul>
         <p>Livraison : ${money(order.delivery_fee)} (${escape(address || 'adresse non renseignée')})</p>
-        <p>Paiement : ${escape(order.payment_status || 'En attente')}</p>
+        <p>Paiement : ${escape([order.payment_status || 'En attente', order.payment_method].filter(Boolean).join(', '))}</p>
         ${renderConversation(order, messages)}
       </details>
     </article>`;
@@ -310,6 +313,9 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     const ownedOrders = orders || [];
+    const { data: settings, error: settingsError } = await client.from('shop_settings').select('interac_email').eq('id', 1).single();
+    if (settingsError) console.error('Chargement des modes de paiement :', settingsError);
+    interacEmail = settings?.interac_email || '';
     let orderMessages = [];
     if (ownedOrders.length) {
       const { data: conversation, error: conversationError } = await client

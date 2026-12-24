@@ -70,6 +70,63 @@ function priceMarkup(amount) {
   return cents ? `${dollars}<small>,${cents}</small>` : dollars;
 }
 
+// Paiement d’une commande impayée : choix du mode, puis marche à suivre
+function paymentPanel({ reference, total, method = '', interacEmail = '' }, error = '') {
+  const choices = [
+    interacEmail && ['Virement Interac', 'fa-money-bill-transfer', 'Depuis l’application de votre banque'],
+    ['Comptant à la livraison', 'fa-money-bill-wave', 'En argent, à la réception']
+  ].filter(Boolean);
+  const copyRow = (label, value) => `<div><dt>${label}</dt><dd>${escapeHtml(value)} <button type="button" data-copy="${escapeHtml(value)}">Copier</button></dd></div>`;
+  const steps = method === 'Virement Interac' && interacEmail
+    ? `<p>Envoyez votre virement avec ces informations :</p>
+      <dl>${copyRow('Courriel', interacEmail)}<div><dt>Montant</dt><dd>${money(total)}</dd></div>${copyRow('Message', reference)}</dl>
+      <p>Votre commande sera marquée payée dès que nous aurons reçu le virement.</p>`
+    : method === 'Comptant à la livraison'
+      ? `<p>Préparez <strong>${money(total)}</strong> en argent comptant. Vous paierez en recevant votre commande.</p>`
+      : '';
+  return `<section class="payment" data-payment="${escapeHtml(reference)}" data-total="${Number(total)}" data-interac-email="${escapeHtml(interacEmail)}">
+    <h3>Comment voulez-vous payer ?</h3>
+    <div class="payment-choices">${choices.map(([name, icon, help]) => `
+      <button type="button" data-payment-method="${name}" aria-pressed="${name === method}"><i class="fa-solid ${icon}" aria-hidden="true"></i><span><strong>${name}</strong>${help}</span></button>`).join('')}</div>
+    <div class="payment-steps" aria-live="polite">${steps}</div>
+    <p class="form-status is-error" role="alert">${escapeHtml(error)}</p>
+  </section>`;
+}
+
+document.addEventListener('click', async event => {
+  const copyButton = event.target.closest('[data-copy]');
+  if (copyButton) {
+    try {
+      await navigator.clipboard.writeText(copyButton.dataset.copy);
+      copyButton.textContent = 'Copié';
+    } catch {
+      copyButton.textContent = 'Copie impossible';
+    }
+    return;
+  }
+  const choice = event.target.closest('[data-payment-method]');
+  if (!choice) return;
+  const panel = choice.closest('[data-payment]');
+  const order = {
+    reference: panel.dataset.payment, total: panel.dataset.total, interacEmail: panel.dataset.interacEmail,
+    method: panel.querySelector('[aria-pressed="true"]')?.dataset.paymentMethod
+  };
+  const method = choice.dataset.paymentMethod;
+  panel.querySelectorAll('[data-payment-method]').forEach(button => { button.disabled = true; });
+  let message = '';
+  try {
+    const { data, error } = await window.supabaseClient.rpc('choose_payment_method', { p_reference: order.reference, p_method: method });
+    if (error) throw error;
+    order.method = method;
+    order.total = data.total;
+    if (data.interac_email) order.interacEmail = data.interac_email;
+  } catch (error) {
+    message = error.message || 'Impossible d’enregistrer votre choix. Réessayez.';
+  }
+  panel.outerHTML = paymentPanel(order, message);
+  document.querySelector(`[data-payment="${order.reference}"] [data-payment-method="${method}"]`)?.focus();
+});
+
 function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'

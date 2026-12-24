@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const orderStatus = document.querySelector('#orderStatus');
   const submitButton = document.querySelector('#submitOrder');
   const successDialog = document.querySelector('#orderSuccessDialog');
+  const orderPayment = document.querySelector('#orderPayment');
   const signInButtons = [...document.querySelectorAll('[data-auth-provider]')];
   let products = [];
   let productLoadError = '';
@@ -269,12 +270,21 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error('La commande a été enregistrée, mais aucun numéro de commande n’a été retourné.');
       }
 
+      const orderTotal = getCart().reduce((sum, line) =>
+        sum + Number(products.find(item => item.id === line.id)?.price || 0) * Number(line.quantity), deliveryFee);
       saveCart([]);
       document.querySelector('#confirmedOrderNumber').textContent = reference;
       const trackingLink = document.querySelector('#trackConfirmedOrder');
       trackingLink.href = `compte.html?reference=${encodeURIComponent(reference)}`;
       setStatus(orderStatus, '');
+      orderPayment.innerHTML = '';
       successDialog.showModal();
+      client.from('shop_settings').select('interac_email').eq('id', 1).single().then(({ data, error: settingsError }) => {
+        if (settingsError) console.error('Chargement des modes de paiement :', settingsError);
+        orderPayment.innerHTML = settingsError
+          ? '<p>Choisissez votre mode de paiement dans « Suivre ma commande ».</p>'
+          : paymentPanel({ reference, total: orderTotal, interacEmail: data.interac_email });
+      });
       renderCart();
     } catch (error) {
       setStatus(orderStatus, error.message || 'Impossible d’enregistrer la commande.', true);

@@ -86,7 +86,7 @@
               <p id="orderStatus" class="form-status" role="status" aria-live="polite"></p>
             </form>
 
-            <p class="checkout-note checkout-payment-note">Le paiement sera organisé après la confirmation de votre commande.</p>
+            <p class="checkout-note checkout-payment-note">Vous choisirez votre mode de paiement juste après la confirmation.</p>
           </aside>
         </div>
       </div>
@@ -110,9 +110,10 @@
       <p class="kicker">Commande confirmée</p>
       <h2 id="orderSuccessHeading">Merci pour votre commande !</h2>
       <p>Votre numéro de commande est <strong id="confirmedOrderNumber"></strong>.</p>
+      <div id="orderPayment"></div>
       <div class="order-success-actions">
-        <a class="btn primary" href="produits.html">Faire une autre commande</a>
-        <a class="btn ghost-dark" id="trackConfirmedOrder" href="compte.html#commandes">Suivre ma commande</a>
+        <a class="btn primary" id="trackConfirmedOrder" href="compte.html#commandes">Suivre ma commande</a>
+        <a class="btn ghost-dark" href="produits.html">Faire une autre commande</a>
       </div>
     </div>
   </dialog>
