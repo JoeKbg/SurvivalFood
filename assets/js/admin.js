@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const productForm = document.querySelector('#productForm');
   const deliveryForm = document.querySelector('#deliveryForm');
   const productImageBucket = 'product-images';
+  const productPhotoFields = ['image', 'image_2', 'image_bag'];
   const productImageMaxSize = 10 * 1024 * 1024;
   const productImageExtensions = new Map([
     ['image/jpeg', 'jpg'],
@@ -61,6 +62,28 @@ document.addEventListener('DOMContentLoaded', () => {
       : `${prefix}-${String(order.id || '').slice(0, 8).toUpperCase()}`;
   };
 
+  const deliveryLabel = status => ({
+    sent: 'envoyé', failed: 'échec', skipped: 'non envoyé', pending: 'en attente'
+  }[status] || status);
+  const orderBadge = status => ({
+    'En attente': 'info', 'En préparation': 'warning', 'Annulée': 'danger'
+  }[status] || 'success');
+
+  // Sur téléphone, chaque ligne devient une fiche : la cellule affiche le titre de sa colonne.
+  document.querySelectorAll('.admin-main table').forEach(table => {
+    const titles = [...table.querySelectorAll('th')].map(cell => cell.textContent.trim());
+    const label = () => [...table.tBodies[0].rows].forEach(row => {
+      if (row.cells.length === titles.length) [...row.cells].forEach((cell, index) => { cell.dataset.label = titles[index]; });
+    });
+    new MutationObserver(label).observe(table.tBodies[0], { childList: true });
+  });
+
+  function setNavCount(id, count) {
+    const badge = document.querySelector(id);
+    badge.textContent = count;
+    badge.hidden = !count;
+  }
+
   function setStatus(element, message, isError = false) {
     element.textContent = message;
     element.classList.toggle('is-error', isError);
@@ -96,9 +119,7 @@ document.addEventListener('DOMContentLoaded', () => {
       messages: 'Messages',
       clients: 'Clients'
     }[page];
-    document.querySelector(page === 'orders'
-      ? '#ordersSearch'
-      : page === 'messages' ? '#messagesSearch' : '#adminSearch')?.focus();
+    window.scrollTo(0, 0);
   }
 
   async function loadData() {
@@ -211,21 +232,24 @@ document.addEventListener('DOMContentLoaded', () => {
       .filter(order => order.status !== 'Annulée')
       .reduce((sum, order) => sum + Number(order.total || 0), 0);
 
+    setNavCount('#navOrders', orders.filter(order => order.status === 'En attente').length);
+    setNavCount('#navMessages', messages.filter(message => !message.is_read).length);
     document.querySelector('#metricOrders').textContent = orders.length;
     document.querySelector('#metricRevenue').textContent = money(revenue);
     document.querySelector('#metricMessages').textContent = messages.filter(message => !message.is_read).length;
     document.querySelector('#metricClients').textContent = clientEmails.size;
     document.querySelector('#recentOrders').innerHTML = orders.slice(0, 5).map(order => `
       <tr><td>${escape(orderReference(order))}</td><td>${escape(customerName(order.customer))}</td>
-      <td>${escape(date(order.created_at))}</td><td>${money(order.total)}</td><td>${escape(order.status)}</td></tr>
+      <td>${escape(date(order.created_at))}</td><td>${money(order.total)}</td><td><span class="admin-badge ${orderBadge(order.status)}">${escape(order.status)}</span></td></tr>
     `).join('') || '<tr><td colspan="5">Aucune commande enregistrée.</td></tr>';
   }
 
   function renderProducts() {
     document.querySelector('#productsTable').innerHTML = products.map(product => {
       const state = !product.active ? 'Suspendu' : Number(product.stock) === 0 ? 'Épuisé' : 'En ligne';
+      const photoCount = productPhotoFields.filter(field => product[field]).length;
       return `<tr>
-        <td><strong>${escape(product.name)}</strong><small class="admin-table-sub">${escape(product.id)}</small></td>
+        <td><strong>${escape(product.name)}</strong><small class="admin-table-sub">${photoCount === 3 ? '3 photos' : `${photoCount} photo${photoCount > 1 ? 's' : ''} sur 3 : à compléter`}</small></td>
         <td>${escape(product.category)}</td><td>${money(product.price)}</td><td>${Number(product.stock)}</td>
         <td><span class="admin-badge ${!product.active ? 'muted' : Number(product.stock) === 0 ? 'warning' : 'success'}">${state}</span></td>
         <td class="admin-actions"><button class="admin-text-button" type="button" data-edit-product="${escape(product.id)}">Modifier</button>
@@ -369,7 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><select class="admin-order-chip admin-status-chip ${statusClass}" data-order-status="${escape(order.id)}" aria-label="Statut de la commande">${statusOptions}</select></td>
         <td><span>${quantity} article${quantity === 1 ? '' : 's'}</span><small class="admin-table-sub">${escape(itemNames)}</small></td>
         <td><div class="admin-order-actions">
-          <button class="admin-order-invoice-action" type="button" data-order-invoice="${escape(order.id)}"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i> Facture</button>
+          <button class="admin-order-invoice-action" type="button" data-order-invoice="${escape(order.id)}" aria-label="Facture ${escape(orderReference(order))}" title="Facture"><i class="fa-solid fa-file-invoice" aria-hidden="true"></i><span>Facture</span></button>
           <button class="admin-order-info-action" type="button" data-order-info="${escape(order.id)}">Infos</button>
           <details class="admin-order-menu"><summary aria-label="Autres actions"><i class="fa-solid fa-chevron-down" aria-hidden="true"></i></summary><div><button type="button" data-order-conversation="${escape(order.id)}">Conversation</button></div></details>
           <button class="admin-order-tag-action" type="button" data-order-tag-info="${escape(order.id)}" aria-label="Gérer les balises de la commande ${escape(orderReference(order))}"><i class="fa-solid fa-tag" aria-hidden="true"></i></button>
@@ -413,8 +437,8 @@ document.addEventListener('DOMContentLoaded', () => {
     ];
     document.querySelector('#orderInfoContent').innerHTML = `
       <div class="admin-order-info-heading">
-        <div><p class="admin-eyebrow">Référence ${escape(orderReference(order))}</p><h3>${escape(fullName)}</h3><p>${escape(date(order.created_at))}</p></div>
-        <div><span class="admin-badge ${order.payment_status === 'Payée' ? 'success' : 'warning'}">${escape(order.payment_status)}</span><span class="admin-badge muted">${escape(order.status)}</span></div>
+        <div><h3>${escape(fullName)}</h3><p>${escape(date(order.created_at))}</p></div>
+        <div><span class="admin-badge ${order.payment_status === 'Payée' ? 'success' : 'warning'}">${escape(order.payment_status)}</span><span class="admin-badge ${orderBadge(order.status)}">${escape(order.status)}</span></div>
       </div>
       <section class="admin-order-info-section admin-order-tags-section"><h3>Balises</h3><div id="orderTagsList" class="admin-order-tags-list"></div>
         <form id="orderTagsForm" class="admin-order-tags-form">
@@ -754,7 +778,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <p><strong>${escape(message.subject || (isSent ? 'Message envoyé' : 'Message reçu'))}</strong></p>
         <p>${escape(message.body).replace(/\n/g, '<br>')}</p>
         <small>${escape(date(message.created_at))}</small>
-        ${initialSend ? `<p class="admin-message-delivery">E-mail : ${escape(initialSend.email_status)} · WhatsApp : ${escape(initialSend.whatsapp_status)}</p>` : ''}
+        ${initialSend ? `<p class="admin-message-delivery">E-mail : ${escape(deliveryLabel(initialSend.email_status))} · WhatsApp : ${escape(deliveryLabel(initialSend.whatsapp_status))}</p>` : ''}
       </article>`;
     const replyCards = history.map(reply => {
       const files = Array.isArray(reply.attachments) ? reply.attachments : [];
@@ -763,7 +787,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <header><strong>Survival Food</strong><time>${escape(date(reply.created_at))}</time></header>
         <p>${escape(reply.body).replace(/\n/g, '<br>')}</p>
         ${attachmentList}
-        <p class="admin-message-delivery">E-mail : ${escape(reply.email_status)} · WhatsApp : ${escape(reply.whatsapp_status)}
+        <p class="admin-message-delivery">E-mail : ${escape(deliveryLabel(reply.email_status))} · WhatsApp : ${escape(deliveryLabel(reply.whatsapp_status))}
           ${reply.email_error ? `<br>${escape(reply.email_error)}` : ''}
           ${reply.whatsapp_error ? `<br>${escape(reply.whatsapp_error)}` : ''}
         </p>
@@ -780,8 +804,8 @@ document.addEventListener('DOMContentLoaded', () => {
         <p><strong>Sujet :</strong> ${escape(message.subject || '—')}</p>
         <p><strong>WhatsApp :</strong> ${escape(customerPhone || 'Non renseigné')} · ${whatsappOptIn ? 'Consentement donné' : 'Pas de consentement'}</p>
         <p><strong>Reçu le :</strong> ${escape(date(message.created_at))}</p>
-        ${notification ? `<p><strong>Notification e-mail :</strong> ${escape(notification.email_status)}${notification.email_error ? ` · ${escape(notification.email_error)}` : ''}</p>
-        <p><strong>Notification WhatsApp :</strong> ${escape(notification.whatsapp_status)}${notification.whatsapp_error ? ` · ${escape(notification.whatsapp_error)}` : ''}</p>` : ''}
+        ${notification ? `<p><strong>Notification e-mail :</strong> ${escape(deliveryLabel(notification.email_status))}${notification.email_error ? ` · ${escape(notification.email_error)}` : ''}</p>
+        <p><strong>Notification WhatsApp :</strong> ${escape(deliveryLabel(notification.whatsapp_status))}${notification.whatsapp_error ? ` · ${escape(notification.whatsapp_error)}` : ''}</p>` : ''}
       </article>
       ${original}${replyCards || '<p class="admin-message-empty-thread">Aucune réponse enregistrée.</p>'}`;
   }
@@ -1191,8 +1215,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  function showPhotoPreviews() {
+    productPhotoFields.forEach(field => {
+      const preview = productForm.querySelector(`[data-photo-preview="${field}"]`);
+      const file = productForm.elements[`${field}File`].files[0];
+      const url = productForm.elements[field].value.trim();
+      URL.revokeObjectURL(preview.src);
+      preview.hidden = !file && !/^https?:\/\//i.test(url);
+      if (preview.hidden) preview.removeAttribute('src');
+      else preview.src = file ? URL.createObjectURL(file) : url;
+    });
+  }
+  productForm.querySelector('.admin-photos').addEventListener('change', showPhotoPreviews);
+
   document.querySelector('#newProductButton').addEventListener('click', () => {
     productForm.reset();
+    showPhotoPreviews();
     productForm.elements.existingId.value = '';
     productForm.elements.active.checked = true;
     document.querySelector('#productFormTitle').textContent = 'Nouvel article';
@@ -1211,24 +1249,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const formData = new FormData(productForm);
     const existingId = String(formData.get('existingId') || '');
     const name = String(formData.get('name') || '').trim();
-    const imageFileValue = formData.get('imageFile');
-    const imageFile = imageFileValue instanceof File && imageFileValue.size > 0 ? imageFileValue : null;
-    let image = String(formData.get('image') || '').trim();
-    if (imageFile && !productImageExtensions.has(imageFile.type)) {
-      setStatus(document.querySelector('#productStatus'), 'Choisissez une image JPG, PNG ou WebP.', true);
+    const imageFiles = productPhotoFields
+      .map(field => [field, formData.get(`${field}File`)])
+      .filter(([, file]) => file instanceof File && file.size > 0);
+    const imageUrls = Object.fromEntries(productPhotoFields.map(field => [field, String(formData.get(field) || '').trim()]));
+    if (imageFiles.some(([, file]) => !productImageExtensions.has(file.type))) {
+      setStatus(document.querySelector('#productStatus'), 'Choisissez des images JPG, PNG ou WebP.', true);
       return;
     }
-    if (imageFile && imageFile.size > productImageMaxSize) {
-      setStatus(document.querySelector('#productStatus'), 'L’image ne doit pas dépasser 10 Mo.', true);
+    if (imageFiles.some(([, file]) => file.size > productImageMaxSize)) {
+      setStatus(document.querySelector('#productStatus'), 'Chaque image ne doit pas dépasser 10 Mo.', true);
       return;
     }
-    if (!imageFile && image) {
-      try {
-        if (!['http:', 'https:'].includes(new URL(image).protocol)) throw new Error();
-      } catch {
-        setStatus(document.querySelector('#productStatus'), 'L’image doit utiliser une URL HTTP ou HTTPS.', true);
-        return;
-      }
+    if (Object.values(imageUrls).some(url => url && !/^https?:\/\//i.test(url))) {
+      setStatus(document.querySelector('#productStatus'), 'L’adresse d’une image doit commencer par http:// ou https://.', true);
+      return;
     }
     const id = existingId || name.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
       .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -1246,17 +1281,17 @@ document.addEventListener('DOMContentLoaded', () => {
       category: String(formData.get('category') || '').trim(),
       price: Number(formData.get('price')),
       stock: Number(formData.get('stock')),
-      image,
+      ...imageUrls,
       description: String(formData.get('description') || '').trim(),
       active: productForm.elements.active.checked
     };
     const button = productForm.querySelector('button[type="submit"]');
     button.disabled = true;
     setStatus(document.querySelector('#productStatus'), '');
-    let uploadedImagePath = '';
+    const uploadedImagePaths = [];
     let productSaved = false;
     try {
-      if (imageFile) {
+      for (const [field, imageFile] of imageFiles) {
         const extension = productImageExtensions.get(imageFile.type);
         const imagePath = `${id}/${crypto.randomUUID()}.${extension}`;
         const imageStorage = client.storage.from(productImageBucket);
@@ -1266,8 +1301,8 @@ document.addEventListener('DOMContentLoaded', () => {
           upsert: false
         });
         if (uploadError) throw uploadError;
-        uploadedImagePath = imagePath;
-        product.image = imageStorage.getPublicUrl(imagePath).data.publicUrl;
+        uploadedImagePaths.push(imagePath);
+        product[field] = imageStorage.getPublicUrl(imagePath).data.publicUrl;
       }
       const request = existingId
         ? client.from('products').update(product).eq('id', existingId)
@@ -1280,9 +1315,9 @@ document.addEventListener('DOMContentLoaded', () => {
       setStatus(adminStatus, 'Article enregistré.');
     } catch (error) {
       let message = error.message || 'Impossible d’enregistrer l’article.';
-      if (uploadedImagePath && !productSaved) {
+      if (uploadedImagePaths.length && !productSaved) {
         try {
-          const { error: cleanupError } = await client.storage.from(productImageBucket).remove([uploadedImagePath]);
+          const { error: cleanupError } = await client.storage.from(productImageBucket).remove(uploadedImagePaths);
           if (cleanupError) message += ` L’image importée n’a pas pu être supprimée : ${cleanupError.message}`;
         } catch (cleanupError) {
           message += ` L’image importée n’a pas pu être supprimée : ${cleanupError.message || 'erreur réseau'}`;
@@ -1310,7 +1345,8 @@ document.addEventListener('DOMContentLoaded', () => {
       productForm.elements.category.value = product.category;
       productForm.elements.price.value = product.price;
       productForm.elements.stock.value = product.stock;
-      productForm.elements.image.value = product.image || '';
+      productPhotoFields.forEach(field => { productForm.elements[field].value = product[field] || ''; });
+      showPhotoPreviews();
       productForm.elements.description.value = product.description || '';
       productForm.elements.active.checked = product.active;
       document.querySelector('#productFormTitle').textContent = `Modifier : ${product.name}`;

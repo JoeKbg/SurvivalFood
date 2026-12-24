@@ -1,4 +1,4 @@
-const CACHE_NAME = "survival-food-v4";
+const CACHE_NAME = "survival-food-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -15,7 +15,7 @@ const APP_SHELL = [
   "./manifest.webmanifest",
   "./assets/css/style.css",
   "./assets/css/checkout.css",
-  "./assets/css/admin-messages.css",
+  "./assets/css/admin.css",
   "./assets/css/login.css",
   "./assets/js/app.js",
   "./assets/js/products.js",
@@ -25,7 +25,6 @@ const APP_SHELL = [
   "./assets/js/account.js",
   "./assets/js/admin.js",
   "./assets/js/checkout.js",
-  "./assets/js/tracking.js",
   "./assets/icons/survival-food.svg"
 ];
 
@@ -46,6 +45,8 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  // La vidéo est lue par morceaux (réponses 206), que le cache ne peut pas enregistrer.
+  if (request.headers.has("range")) return;
 
   // Réseau d'abord : sinon le HTML récent serait servi avec un ancien CSS ou JS après une mise en ligne.
   event.respondWith(

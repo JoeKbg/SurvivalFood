@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const historyBox = document.querySelector('#orderHistory');
   let activeUserId = '';
   let currentOrders = [];
+  let savedProfile = null;
   let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
     || new URLSearchParams(location.search).get('recovery') === '1'
     || window.nativeAuthRecoveryRequested === true;
@@ -132,43 +133,93 @@ document.addEventListener('DOMContentLoaded', () => {
     </section>`;
   }
 
+  function renderOrder(order, messages) {
+    const steps = ['En attente', 'En préparation', 'Expédiée', 'Livrée'];
+    const stepIndex = steps.indexOf(order.status);
+    const reference = orderReference(order);
+    const customer = order.customer || {};
+    const items = (order.order_items || []).map(item => `
+      <li><span>${escape(item.product_name)} × ${Number(item.quantity)}</span><strong>${money(Number(item.unit_price) * Number(item.quantity))}</strong></li>
+    `).join('');
+    const address = [
+      customer.address,
+      [customer.city, customer.province, customer.postal].filter(Boolean).join(' '),
+      customer.country
+    ].filter(Boolean).join(', ');
+    return `<article class="account-order" id="${escape(reference)}">
+      <header class="tracking-order-header">
+        <div><h3>Commande ${escape(reference)}</h3><p>Passée le ${escape(date(order.created_at))}</p></div>
+        <span class="tracking-status-badge">${escape(order.status)}</span>
+      </header>
+      ${order.status === 'Annulée'
+        ? '<p class="tracking-cancelled">Cette commande a été annulée. Contactez-nous si vous avez des questions.</p>'
+        : `<ol class="tracking-timeline" aria-label="Étapes de la commande">${steps.map((step, index) => `
+            <li class="${stepIndex >= index ? 'is-complete' : ''} ${stepIndex === index ? 'is-current' : ''}" ${stepIndex === index ? 'aria-current="step"' : ''}><span class="tracking-timeline-marker" aria-hidden="true"></span><span>${step}</span></li>`).join('')}
+          </ol>`}
+      <details>
+        <summary><span>Articles, livraison et messages</span><strong>${money(order.total)}</strong></summary>
+        <ul class="tracking-item-list">${items || '<li>Aucun article détaillé</li>'}</ul>
+        <p>Livraison : ${money(order.delivery_fee)} (${escape(address || 'adresse non renseignée')})</p>
+        <p>Paiement : ${escape(order.payment_status || 'En attente')}</p>
+        ${renderConversation(order, messages)}
+      </details>
+    </article>`;
+  }
+
   function renderOrders(orders, messages) {
     currentOrders = orders;
-    const renderOrder = order => {
-      const reference = orderReference(order);
-      const items = (order.order_items || []).map(item =>
-        `<li>${escape(item.product_name)} × ${Number(item.quantity)} — ${money(item.unit_price)}</li>`
-      ).join('');
-      const shippingAddress = [
-        order.customer?.address,
-        [order.customer?.city, order.customer?.province, order.customer?.postal].filter(Boolean).join(' '),
-        order.customer?.country
-      ].filter(Boolean).join(', ');
-      return `<details class="account-order">
-        <summary><span>Commande ${escape(reference)}</span><span>${money(order.total)}</span></summary>
-        <p>${escape(date(order.created_at))} · ${escape(order.status)} · ${escape(order.payment_status)}</p>
-        <p><a href="suivi.html?reference=${encodeURIComponent(reference)}">Suivre cette commande</a></p>
-        <p>${escape(shippingAddress)}</p>
-        <p>${escape(order.customer?.phone || '')} · ${escape(order.customer?.email || '')}</p>
-        <ul>${items || '<li>Aucun article détaillé</li>'}</ul>
-        <p>Livraison : ${money(order.delivery_fee)}</p>
-        ${renderConversation(order, messages)}
-      </details>`;
-    };
     if (!orders.length) {
       historyBox.innerHTML = '<p>Vous n’avez pas encore passé de commande. <a href="produits.html">Découvrir le catalogue</a></p>';
       return;
     }
-    const completedOrders = orders.filter(order => ['Livrée', 'Annulée'].includes(order.status));
-    const activeOrders = orders.filter(order => !['Livrée', 'Annulée'].includes(order.status));
-    historyBox.innerHTML = [
-      activeOrders.length
-        ? `<section class="account-order-group"><h3>Commandes en cours ou en attente</h3>${activeOrders.map(renderOrder).join('')}</section>`
-        : '',
-      completedOrders.length
-        ? `<section class="account-order-group"><h3>Historique des commandes</h3>${completedOrders.map(renderOrder).join('')}</section>`
-        : ''
-    ].filter(Boolean).join('');
+    const isClosed = order => ['Livrée', 'Annulée'].includes(order.status);
+    const closedOrders = orders.filter(isClosed);
+    const activeOrders = orders.filter(order => !isClosed(order));
+    const render = list => list.map(order => renderOrder(order, messages)).join('');
+    historyBox.innerHTML = `${render(activeOrders) || '<p>Aucune commande en cours.</p>'}${closedOrders.length ? `
+      <button class="btn outline" id="toggleClosedOrders" type="button" aria-expanded="false" aria-controls="closedOrders" data-count="${closedOrders.length}"></button>
+      <div id="closedOrders" hidden>${render(closedOrders)}</div>` : ''}`;
+    showClosedOrders(false);
+
+    // Arrivée depuis un lien de suivi : montrer la commande demandée
+    const reference = new URLSearchParams(location.search).get('reference');
+    const target = (reference && document.getElementById(reference.trim().toUpperCase()))
+      || (location.hash === '#commandes' && document.querySelector('#commandes'));
+    if (!target) return;
+    if (target.closest('#closedOrders')) showClosedOrders(true);
+    target.scrollIntoView({ block: 'start' });
+  }
+
+  function showClosedOrders(open) {
+    const button = document.querySelector('#toggleClosedOrders');
+    if (!button) return;
+    document.querySelector('#closedOrders').hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open
+      ? 'Masquer les commandes terminées'
+      : `Afficher les commandes livrées ou annulées (${button.dataset.count})`;
+  }
+
+  function renderProfile(profile) {
+    const form = profileForm.elements;
+    ['full_name', 'phone', 'address', 'city', 'province', 'postal_code'].forEach(field => {
+      form[field].value = profile[field] || '';
+    });
+    form.whatsapp_opt_in.checked = Boolean(profile.whatsapp_opt_in);
+    document.querySelector('#profileDetails').innerHTML = [
+      ['Numéro WhatsApp', profile.phone],
+      ['Adresse', profile.address],
+      ['Ville', profile.city],
+      ['Province ou territoire', profile.province && form.province.selectedOptions[0]?.textContent],
+      ['Code postal', profile.postal_code],
+      ['Mises à jour sur WhatsApp', profile.whatsapp_opt_in ? 'Acceptées' : 'Non acceptées']
+    ].map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value || 'À compléter')}</dd></div>`).join('');
+  }
+
+  function setProfileEditing(editing) {
+    document.querySelector('#profileView').hidden = editing;
+    profileForm.hidden = !editing;
+    if (editing) profileForm.elements.full_name.focus();
   }
 
   function getReturnDestination() {
@@ -176,10 +227,6 @@ document.addEventListener('DOMContentLoaded', () => {
     let target = null;
     if (params.get('return') === 'panier') {
       target = new URL('panier.html', location.href);
-    } else if (params.get('return') === 'suivi') {
-      target = new URL('suivi.html', location.href);
-      const reference = params.get('reference');
-      if (reference) target.searchParams.set('reference', reference);
     } else if (params.has('return_to')) {
       try {
         target = new URL(params.get('return_to'), location.href);
@@ -197,7 +244,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const destination = getReturnDestination();
     if (!destination) return false;
     const destinationPage = destination.pathname.split('/').pop();
-    if (!profileComplete && ['panier.html', 'suivi.html', 'commande.html'].includes(destinationPage)) return false;
+    if (!profileComplete && ['panier.html', 'commande.html'].includes(destinationPage)) return false;
     location.replace(destination.href);
     return true;
   }
@@ -226,13 +273,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelector('#profileName').textContent = profile.full_name || user.user_metadata?.name || 'Client Survival Food';
     document.querySelector('#profileEmail').textContent = profile.email || user.email || '';
-    document.querySelector('#profileFullName').value = profile.full_name || '';
-    document.querySelector('#profilePhone').value = profile.phone || '';
-    document.querySelector('#profileAddress').value = profile.address || '';
-    document.querySelector('#profileCity').value = profile.city || '';
-    document.querySelector('#profileProvince').value = profile.province || '';
-    document.querySelector('#profilePostalCode').value = profile.postal_code || '';
-    document.querySelector('#whatsappOptIn').checked = Boolean(profile.whatsapp_opt_in);
+    savedProfile = profile;
+    renderProfile(profile);
+    setProfileEditing(false);
+    document.querySelector('#editProfile').disabled = false;
     const profileComplete = Boolean(
       profile.full_name?.trim()
       && hasValidWhatsAppNumber(profile.phone)
@@ -242,9 +286,7 @@ document.addEventListener('DOMContentLoaded', () => {
       && hasValidCanadianPostalCode(profile.postal_code)
       && profile.country === 'Canada'
     );
-    setStatus(document.querySelector('#phoneStatus'), profileComplete
-      ? ''
-      : 'Complétez votre nom, votre numéro WhatsApp et votre adresse canadienne pour continuer.');
+    document.querySelector('#profileIncomplete').hidden = profileComplete;
     window.dispatchEvent(new CustomEvent('account:profile-loaded', {
       detail: { userId: user.id, avatarUrl: profile.avatar_url }
     }));
@@ -447,6 +489,19 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelector('#signOut').addEventListener('click', async () => {
     const { error } = await client.auth.signOut();
     if (error) setStatus(historyStatus, error.message, true);
+  });
+
+  document.querySelector('#editProfile').addEventListener('click', () => setProfileEditing(true));
+  document.querySelector('#cancelProfile').addEventListener('click', () => {
+    renderProfile(savedProfile);
+    setStatus(document.querySelector('#phoneStatus'), '');
+    setProfileEditing(false);
+    document.querySelector('#editProfile').focus();
+  });
+
+  historyBox.addEventListener('click', event => {
+    const button = event.target.closest('#toggleClosedOrders');
+    if (button) showClosedOrders(button.getAttribute('aria-expanded') !== 'true');
   });
 
   profileForm.addEventListener('submit', async event => {

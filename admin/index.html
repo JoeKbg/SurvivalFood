@@ -10,8 +10,7 @@
   <title>Administration | Survival Food</title>
   <link rel="stylesheet" href="../assets/css/style.css">
   <link rel="stylesheet" href="../assets/css/login.css">
-  <link rel="stylesheet" href="../assets/css/checkout.css">
-  <link rel="stylesheet" href="../assets/css/admin-messages.css">
+  <link rel="stylesheet" href="../assets/css/admin.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/js/all.min.js" integrity="sha384-DsXFqEUf3HnCU8om0zbXN58DxV7Bo8/z7AbHBGd2XxkeNpdLrygNiGFr/03W0Xmt" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous" defer></script>
   <script src="../assets/js/supabase-config.js" defer></script>
@@ -29,26 +28,26 @@
       <button class="btn primary" type="submit">Se connecter</button>
       <p class="form-status" id="loginStatus" role="status" aria-live="polite"></p>
       <p class="admin-setup-note" id="setupNotice" hidden></p>
-      <a href="../index.html">Retour au site</a>
+      <p class="admin-login-links"><a class="text-link" href="../compte.html">Mot de passe oublié ?</a><a class="text-link" href="../index.html">Retour au site</a></p>
     </form>
   </main>
 
   <div class="admin-layout" id="adminPanel" hidden>
     <aside class="admin-sidebar">
-      <a class="admin-brand" href="../index.html">Survival Food</a>
+      <a class="admin-brand" href="../index.html"><span class="brand-circle" aria-hidden="true">SF</span>Survival Food</a>
       <nav aria-label="Administration">
-        <button class="admin-nav active" type="button" data-page="dashboard"><i class="fa-solid fa-chart-line"></i> Tableau de bord</button>
-        <button class="admin-nav" type="button" data-page="products"><i class="fa-solid fa-box"></i> Produits</button>
-        <button class="admin-nav" type="button" data-page="orders"><i class="fa-solid fa-receipt"></i> Commandes</button>
-        <button class="admin-nav" type="button" data-page="messages"><i class="fa-solid fa-envelope"></i> Messages</button>
-        <button class="admin-nav" type="button" data-page="clients"><i class="fa-solid fa-users"></i> Clients</button>
+        <button class="admin-nav active" type="button" data-page="dashboard"><i class="fa-solid fa-chart-line"></i> <span>Tableau de bord</span></button>
+        <button class="admin-nav" type="button" data-page="products"><i class="fa-solid fa-box"></i> <span>Produits</span></button>
+        <button class="admin-nav" type="button" data-page="orders"><i class="fa-solid fa-receipt"></i> <span>Commandes</span><b class="admin-nav-count" id="navOrders" title="Nouvelles commandes" hidden></b></button>
+        <button class="admin-nav" type="button" data-page="messages"><i class="fa-solid fa-envelope"></i> <span>Messages</span><b class="admin-nav-count" id="navMessages" title="Messages non lus" hidden></b></button>
+        <button class="admin-nav" type="button" data-page="clients"><i class="fa-solid fa-users"></i> <span>Clients</span></button>
       </nav>
       <a class="admin-back-link" href="../index.html"><i class="fa-solid fa-arrow-left"></i> Retour au site</a>
     </aside>
 
     <section class="admin-main">
       <header class="admin-toolbar">
-        <div><p class="admin-eyebrow">Espace sécurisé</p><h1 id="pageTitle">Tableau de bord</h1></div>
+        <h1 id="pageTitle">Tableau de bord</h1>
         <div class="admin-account"><input class="input admin-search" id="adminSearch" type="search" placeholder="Rechercher…" aria-label="Rechercher dans cette section"><button class="btn outline" id="adminRefresh" type="button">Actualiser</button><span id="adminEmail"></span><button class="btn outline" id="logoutButton" type="button">Déconnexion</button></div>
       </header>
       <p class="form-status admin-notice" id="adminStatus" role="status" aria-live="polite"></p>
@@ -81,9 +80,12 @@
               <label>Catégorie<input class="input" name="category" required maxlength="100"></label>
               <label>Prix ($)<input class="input" name="price" type="number" min="0" step="0.01" required></label>
               <label>Stock<input class="input" name="stock" type="number" min="0" step="1" required></label>
-              <label class="admin-field-wide">Image (URL, facultative)<input class="input" name="image" type="url" maxlength="1000"></label>
-              <label class="admin-field-wide">Ou importer une image depuis cet appareil<input class="input" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label>
-              <p class="admin-image-help admin-field-wide">JPG, PNG ou WebP, jusqu’à 10 Mo. L’image importée remplacera l’URL ci-dessus.</p>
+              <fieldset class="admin-photos admin-field-wide"><legend>Photos de l’article</legend>
+                <p class="admin-image-help">Importez une photo (JPG, PNG ou WebP, jusqu’à 10 Mo) ou collez son adresse. La photo importée remplace l’adresse.</p>
+                <div class="admin-photo"><img data-photo-preview="image" alt="" hidden><strong>Photo 1 : l’article</strong><label>Importer<input class="input" name="imageFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Adresse de l’image<input class="input" name="image" type="url" maxlength="1000"></label></div>
+                <div class="admin-photo"><img data-photo-preview="image_2" alt="" hidden><strong>Photo 2 : l’article</strong><label>Importer<input class="input" name="image_2File" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Adresse de l’image<input class="input" name="image_2" type="url" maxlength="1000"></label></div>
+                <div class="admin-photo"><img data-photo-preview="image_bag" alt="" hidden><strong>Photo 3 : dans le sachet zip</strong><label>Importer<input class="input" name="image_bagFile" type="file" accept="image/jpeg,image/png,image/webp"></label><label>Adresse de l’image<input class="input" name="image_bag" type="url" maxlength="1000"></label></div>
+              </fieldset>
               <label class="admin-field-wide">Description<textarea class="input" name="description" rows="3" maxlength="2000"></textarea></label>
               <label class="admin-checkbox"><input type="checkbox" name="active" checked> Visible dans la boutique</label>
             </div>
@@ -97,7 +99,7 @@
       <section class="admin-page" id="page-orders" hidden>
         <article class="admin-orders-panel">
           <header class="admin-orders-heading">
-            <div><h2>Commandes</h2><p>Suivez, traitez et gérez toutes les commandes clients en un seul endroit.</p></div>
+            <p>Changez le paiement ou le statut directement dans le tableau.</p>
             <label class="admin-orders-search"><span class="sr-only">Rechercher une commande</span><input class="input" id="ordersSearch" type="search" placeholder="Chercher…" autocomplete="off"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></label>
           </header>
           <div class="admin-orders-filters" aria-label="Filtres des commandes">
@@ -121,7 +123,7 @@
             <table class="admin-orders-table">
               <thead><tr>
                 <th class="admin-order-check-cell"><input id="selectVisibleOrders" type="checkbox" aria-label="Sélectionner les commandes de cette page"></th>
-                <th>#</th><th>Client</th><th>Date</th><th>Tarif</th><th>Paiement</th><th>Statut des commandes</th><th>Articles</th><th>Gérer</th>
+                <th>#</th><th>Client</th><th>Date</th><th>Tarif</th><th>Paiement</th><th>Statut</th><th>Articles</th><th>Gérer</th>
               </tr></thead>
               <tbody id="ordersTable"></tbody>
             </table>
@@ -145,7 +147,7 @@
       <section class="admin-page" id="page-messages" hidden>
         <article class="admin-messages-panel">
           <header class="admin-messages-heading">
-            <div><h2>Messages</h2><p>Lisez, répondez et gérez les conversations avec vos clients en un seul endroit.</p></div>
+            <p>Ouvrez un message pour le lire et y répondre.</p>
             <div class="admin-messages-heading-actions">
               <label class="admin-orders-search"><span class="sr-only">Rechercher un message</span><input class="input" id="messagesSearch" type="search" placeholder="Chercher…" autocomplete="off"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></label>
               <button class="btn primary admin-new-message-button" id="newAdminMessage" type="button">Envoyer un nouveau message</button>
@@ -193,13 +195,13 @@
       </section>
 
       <section class="admin-page" id="page-clients" hidden>
-        <article class="card admin-panel-card"><h2>Clients</h2><p>Comptes créés avec Google ou courriel et commandes associées.</p><div class="table-wrap"><table><thead><tr><th>Client</th><th>Courriel</th><th>Téléphone</th><th>Commandes</th><th>Dernière commande</th><th>Compte créé</th></tr></thead><tbody id="clientsTable"></tbody></table></div></article>
+        <article class="card admin-panel-card"><p>Comptes créés avec Google ou courriel et commandes associées.</p><div class="table-wrap"><table><thead><tr><th>Client</th><th>Courriel</th><th>Téléphone</th><th>Commandes</th><th>Dernière commande</th><th>Compte créé</th></tr></thead><tbody id="clientsTable"></tbody></table></div></article>
       </section>
     </section>
     <dialog class="admin-order-info-dialog" id="orderInfoDialog" aria-labelledby="orderInfoDialogTitle">
       <div class="admin-order-info-panel">
         <header class="admin-order-dialog-header">
-          <div><p class="admin-eyebrow">Informations de la commande</p><h2 id="orderInfoDialogTitle"></h2></div>
+          <div><h2 id="orderInfoDialogTitle"></h2></div>
           <button class="admin-dialog-close" id="closeOrderInfoDialog" type="button" aria-label="Fermer">×</button>
         </header>
         <div id="orderInfoContent"></div>
@@ -210,7 +212,7 @@
     <dialog class="admin-order-conversation-dialog" id="orderConversationDialog" aria-labelledby="orderConversationDialogTitle">
       <div class="admin-order-conversation-panel">
         <header class="admin-order-dialog-header">
-          <div><p class="admin-eyebrow">Conversation de la commande</p><h2 id="orderConversationDialogTitle"></h2></div>
+          <div><h2 id="orderConversationDialogTitle"></h2></div>
           <button class="admin-dialog-close" id="closeOrderConversationDialog" type="button" aria-label="Fermer">×</button>
         </header>
         <div class="admin-order-contact"><div><strong id="orderConversationCustomer"></strong><small id="orderConversationEmail"></small></div><a class="btn outline" id="orderWhatsApp" target="_blank" rel="noopener noreferrer"><i class="fa-brands fa-whatsapp"></i> Continuer sur WhatsApp</a></div>
@@ -227,7 +229,7 @@
     <dialog class="admin-message-dialog" id="adminMessageDialog" aria-labelledby="adminMessageDialogTitle">
       <div class="admin-message-panel">
         <header class="admin-order-dialog-header">
-          <div><p class="admin-eyebrow">Messagerie client</p><h2 id="adminMessageDialogTitle"></h2></div>
+          <div><h2 id="adminMessageDialogTitle"></h2></div>
           <button class="admin-dialog-close" id="closeAdminMessageDialog" type="button" aria-label="Fermer">×</button>
         </header>
         <div id="adminMessageThread" class="admin-message-thread" aria-live="polite"></div>
