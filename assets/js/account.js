@@ -18,6 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const historyBox = document.querySelector('#orderHistory');
   let activeUserId = '';
   let currentOrders = [];
+  let currentMessages = [];
   let interacEmail = '';
   let savedProfile = null;
   let passwordRecovery = new URLSearchParams(location.hash.slice(1)).get('type') === 'recovery'
@@ -166,11 +167,18 @@ document.addEventListener('DOMContentLoaded', () => {
         <p>Paiement : ${escape([order.payment_status || 'En attente', order.payment_method].filter(Boolean).join(', '))}</p>
         ${renderConversation(order, messages)}
       </details>
+      ${order.status === 'En attente' && order.payment_status === 'À payer'
+        ? `<button class="btn outline" type="button" data-order-action="cancel" data-order-id="${escape(order.id)}">Annuler la commande</button>`
+        : order.status === 'Annulée'
+          ? `<button class="btn outline" type="button" data-order-action="hide" data-order-id="${escape(order.id)}">Supprimer de ma liste</button>`
+          : ['En attente', 'En préparation'].includes(order.status)
+            ? '<p class="account-order-note">Pour annuler cette commande, écrivez-nous dans ses messages.</p>' : ''}
     </article>`;
   }
 
   function renderOrders(orders, messages) {
     currentOrders = orders;
+    currentMessages = messages;
     if (!orders.length) {
       historyBox.innerHTML = '<p>Vous n’avez pas encore passé de commande. <a href="produits.html">Découvrir le catalogue</a></p>';
       return;
@@ -312,7 +320,7 @@ document.addEventListener('DOMContentLoaded', () => {
       setStatus(historyStatus, ordersError.message, true);
       return;
     }
-    const ownedOrders = orders || [];
+    const ownedOrders = (orders || []).filter(order => !(order.hidden_by_customer && order.status === 'Annulée'));
     const { data: settings, error: settingsError } = await client.from('shop_settings').select('interac_email').eq('id', 1).single();
     if (settingsError) console.error('Chargement des modes de paiement :', settingsError);
     interacEmail = settings?.interac_email || '';
@@ -510,6 +518,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if (button) showClosedOrders(button.getAttribute('aria-expanded') !== 'true');
   });
 
+  historyBox.addEventListener('click', async event => {
+    const button = event.target.closest('[data-order-action]');
+    if (!button) return;
+    const order = currentOrders.find(item => item.id === button.dataset.orderId);
+    const cancelling = button.dataset.orderAction === 'cancel';
+    if (!window.confirm(cancelling
+      ? `Annuler la commande ${orderReference(order)} ? Si vous avez déjà envoyé un virement, écrivez-nous plutôt dans ses messages.`
+      : `Supprimer la commande ${orderReference(order)} de votre liste ? Vous ne la verrez plus.`)) return;
+    button.disabled = true;
+    setStatus(historyStatus, '');
+    try {
+      const { error } = await client.rpc(cancelling ? 'cancel_my_order' : 'hide_my_order', { p_order_id: order.id });
+      if (error) throw error;
+      if (cancelling) order.status = 'Annulée';
+      renderOrders(cancelling ? currentOrders : currentOrders.filter(item => item !== order), currentMessages);
+      showClosedOrders(true);
+      setStatus(historyStatus, `Commande ${orderReference(order)} ${cancelling ? 'annulée' : 'supprimée de votre liste'}.`);
+      document.querySelector('#toggleClosedOrders')?.focus();
+    } catch (error) {
+      button.disabled = false;
+      setStatus(historyStatus, error.message || 'Impossible de modifier la commande. Réessayez.', true);
+    }
+    historyStatus.scrollIntoView({ block: 'center' });
+  });
+
   profileForm.addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -606,6 +639,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setStatus(messageStatus, `Message envoyé, mais l’actualisation a échoué : ${conversationError.message}`, true);
         return;
       }
+      currentMessages = [...currentMessages.filter(message => message.order_id !== orderId), ...(conversation || [])];
       const messageContainer = form.closest('.account-conversation').querySelector('.account-conversation-messages');
       messageContainer.innerHTML = renderConversationMessages(order, conversation || []);
       messageContainer.scrollTop = messageContainer.scrollHeight;

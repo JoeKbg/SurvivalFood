@@ -22,6 +22,10 @@ Après sa commande, le client choisit entre le virement Interac et l’argent co
 
 Sur une base existante, exécutez `supabase/payment-methods.sql` **avant** de mettre le site à jour.
 
+## Annulation par le client
+
+Dans **Mon compte**, le client annule une commande « En attente » et impayée; ses articles reviennent en stock. Il peut ensuite la supprimer de sa liste : elle reste visible dans l’administration. Sur une base existante, exécutez `supabase/customer-cancel.sql` **avant** de mettre le site à jour.
+
 ## Boîte de réception client
 
 Chaque article a trois photos : deux de l’article et une dans son sachet zip. Sur une base existante, exécutez `supabase/product-photos.sql` juste après la mise en ligne des images : sans lui, l’administration ne peut pas enregistrer un article.
