@@ -23,7 +23,7 @@ body.account-page:has(#signedOutPanel:not([hidden])) .section { background: var(
 .account-forgot-password { justify-self: start; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
 .account-forgot-password:hover { color: var(--ink); }
 
-.admin-login-wrap { display: grid; min-height: 100svh; place-items: center; padding: 24px 16px; background: var(--ink); }
+.admin-login-wrap { display: grid; min-height: 100svh; place-items: center; padding: 24px 16px; }
 .admin-login-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; }
 .admin-setup-note { padding: 12px 14px; border-radius: var(--radius-small); background: var(--bad-bg); }
 
