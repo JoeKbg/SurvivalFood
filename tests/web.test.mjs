@@ -70,7 +70,7 @@ test("chaque article a trois photos présentes dans le projet", () => {
   vm.runInNewContext(read("assets/js/products.js"), { window });
   for (const product of window.PRODUCTS) {
     for (const photo of [product.image, product.image_2, product.image_bag]) {
-      assert.ok(readFileSync(new URL(photo.replace("https://joekbg.github.io/SurvivalFood/", ""), root)).length, photo);
+      assert.ok(readFileSync(new URL(photo.replace("https://survivalfood.online/", ""), root)).length, photo);
     }
   }
 });

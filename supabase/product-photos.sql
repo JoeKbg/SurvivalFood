@@ -10,7 +10,7 @@ update public.products as p set
   image_2 = case when p.image_2 = '' then d.base || '-2.jpg' else p.image_2 end,
   image_bag = case when p.image_bag = '' then d.base || '-3.jpg' else p.image_bag end
 from (
-  select id, old_image, 'https://joekbg.github.io/SurvivalFood/assets/images/products/' || id as base
+  select id, old_image, 'https://survivalfood.online/assets/images/products/' || id as base
   from (values
     ('poulet-entier', 'https://images.unsplash.com/photo-1598103442097-8b74394b95c6?auto=format&fit=crop&w=800&q=85'),
     ('cuisses-poulet', 'https://images.unsplash.com/photo-1598514982901-ae62764ae75e?auto=format&fit=crop&w=800&q=85'),

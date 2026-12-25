@@ -10,7 +10,7 @@ Après déploiement, exécutez `supabase/schema.sql` dans l’éditeur SQL du pr
 
 Si une erreur `Could not find the 'address' column of 'profiles' in the schema cache` apparaît, exécutez aussi `supabase/profile-address.sql` dans l’éditeur SQL Supabase. Ce script ajoute les coordonnées du profil de façon idempotente et recharge le schéma PostgREST.
 
-Dans **Authentication → URL Configuration**, définissez comme **Site URL** `https://joekbg.github.io/SurvivalFood/` et ajoutez `https://joekbg.github.io/SurvivalFood/**` à **Redirect URLs**. Pour le développement local, ajoutez aussi `http://127.0.0.1:5500/**` et `http://localhost:5500/**`. Vérifiez que le fournisseur **Email** est activé dans Supabase : ces URL servent à OAuth, à la confirmation de courriel et à la réinitialisation du mot de passe.
+Dans **Authentication → URL Configuration**, définissez comme **Site URL** `https://survivalfood.online/` et ajoutez `https://survivalfood.online/**` à **Redirect URLs**. Pour le développement local, ajoutez aussi `http://127.0.0.1:5500/**` et `http://localhost:5500/**`. Vérifiez que le fournisseur **Email** est activé dans Supabase : ces URL servent à OAuth, à la confirmation de courriel et à la réinitialisation du mot de passe.
 
 ## Livraison et stock
 
